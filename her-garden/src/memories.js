@@ -42,6 +42,7 @@ export const GARDEN = own?.GARDEN ?? {
   lifetimeYears: 80,
   born: [],                       // optional: both birthdays, so the ending can count the weeks left
   letter: [],                     // optional: a letter shown at the end, one string per paragraph
+  epilogueNote: '',               // optional: your own last line over the endless field (replaces the default)
 }
 
 const MEMORY_LIST = own?.MEMORIES ?? [

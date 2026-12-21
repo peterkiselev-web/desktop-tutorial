@@ -102,12 +102,12 @@ export default function Overlay() {
           <>
             <p>A lifetime is about {fmt(L.weeks)} weeks.</p>
             <h2>We've filled {L.week}.</h2>
-            <p>{L.left ? `About ${fmt(L.left)} are still waiting for us. Let's fill every one, together.` : 'All the rest are still out there, waiting for us to fill them together.'}</p>
+            <p>{GARDEN.epilogueNote || (L.left ? `About ${fmt(L.left)} are still waiting for us. Let's fill every one, together.` : 'All the rest are still out there, waiting for us to fill them together.')}</p>
           </>
         ) : (
           <>
             <h2>And so many more to come.</h2>
-            <p>Every empty flower out there is a memory we haven't made yet.</p>
+            <p>{GARDEN.epilogueNote || "Every empty flower out there is a memory we haven't made yet."}</p>
           </>
         )}
         <button className="pill" onClick={restart} tabIndex={epilogue ? 0 : -1}>Walk through it again</button>
