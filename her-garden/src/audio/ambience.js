@@ -66,12 +66,13 @@ function build() {
 
 }
 
-export function setAmbience(on) {
+/** level: 0.9 on its own, lower when it sits under music */
+export function setAmbience(on, level = 0.9) {
   if (on && !ctx) build()
   if (!ctx) return
   if (on) ctx.resume()
   const t = ctx.currentTime
   master.gain.cancelScheduledValues(t)
   master.gain.setValueAtTime(master.gain.value, t)
-  master.gain.linearRampToValueAtTime(on ? 0.9 : 0, t + 1.5)
+  master.gain.linearRampToValueAtTime(on ? level : 0, t + (on ? 4 : 1.5))
 }

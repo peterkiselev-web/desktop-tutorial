@@ -14,6 +14,7 @@
 //    focus: [x, y]  which part of the photo shows in the round flower,
 //                   from 0 to 1 (default [0.5, 0.45], a little above the middle).
 //                   Example: [0.5, 0.25] keeps faces near the top of a tall photo.
+//    chapter: 'The day we met'   starts a new chapter at this memory: its title appears as she walks in.
 //
 //  KEEPING IT PRIVATE: this repository is public. To keep your photos and words out of it,
 //  copy this file to  src/memories.private.js  and put your photos in  public/memories/ours/ .
@@ -30,11 +31,20 @@ export const GARDEN = own?.GARDEN ?? {
   subtitle: 'Every flower holds a memory of us',
   finaleWords: 'I love you',      // the fireflies write this in the night sky at the end (keep it short)
   finaleNote: 'And the garden keeps growing, one day at a time.',
-  music: '',                      // optional song, e.g. 'music/our-song.mp3' (put the file in public/music/)
+  // your song, e.g. 'music/our-song.mp3' (file in public/music/). Without one, or if it can't play,
+  // the garden's own piano piece plays (public/music/garden-theme.mp3).
+  music: '',
+  // the day you met ('YYYY-MM-DD'). With it, the opening counts the weeks in a lifetime and which
+  // week of yours this is, and the ending shows how many you've filled.
+  met: '',
+  lifetimeYears: 80,
+  born: [],                       // optional: both birthdays, so the ending can count the weeks left
+  letter: [],                     // optional: a letter shown at the end, one string per paragraph
 }
 
 export const MEMORIES = own?.MEMORIES ?? [
   {
+    chapter: 'The beginning',
     date: 'March 2021',
     title: 'The day we met',
     text: 'Write a line or two about this moment: where you were, what she wore, what you laughed about.',

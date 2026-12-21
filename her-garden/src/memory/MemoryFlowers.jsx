@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { MEMORIES } from '../memories'
-import { SPOTS } from './layout'
+import { SPOTS, FUTURE } from './layout'
 import { loadPhotoTexture } from './photos'
 import { FOG } from '../world/Landscape'
 import { tod } from '../night/tod'
@@ -65,7 +65,7 @@ const bloomFrag = /* glsl */ `
     if (eRing > 0.0) {
       vec3 ring = GOLD * (0.9 + 0.25 * p.y / ringR) * (1.0 + uNight * 1.2);
       vec2 q = p / max(photoR, 1e-3);
-      vec3 ph = uHasPhoto > 0.5 ? texture2D(uMap, q * 0.5 + 0.5).rgb : mix(uB, vec3(1.0), 0.6);
+      vec3 ph = uHasPhoto > 0.5 ? texture2D(uMap, q * 0.5 + 0.5).rgb : mix(uB, vec3(1.0), 0.55) * 0.62;   // no photo yet: a soft pale centre
       ph *= mix(1.0, 0.78, smoothstep(0.8, 1.0, r / photoR));    // soft shadow inside the rim
       // undo most of the sunset colour grade so the photo keeps its true colours; glow at night
       ph *= mix(vec3(1.0), vec3(1.196, 1.648, 1.848), uDusk * 0.6) * (1.0 + uNight * 1.4) * 0.96;
@@ -142,7 +142,7 @@ function buildFlower(spot, memory, shared) {
   halo.frustumCulled = false
   halo.renderOrder = 2
   g.add(bloom, halo)
-  return { group: g, bloomU, haloU, open: 0, seed: spot.seed }
+  return { group: g, bloomU, haloU, open: 0, seed: spot.seed, top: spot.top }
 }
 
 export default function MemoryFlowers() {
@@ -154,7 +154,8 @@ export default function MemoryFlowers() {
       stemMat: new THREE.MeshStandardMaterial({ color: '#4f7f29', roughness: 0.75 }),
       leafMat: new THREE.MeshStandardMaterial({ color: '#4d8a2a', roughness: 0.8, side: THREE.DoubleSide }),
     }
-    return SPOTS.map((s) => buildFlower(s, MEMORIES[s.i], shared))
+    // the memories, then empty flowers past the last one: the memories still to come
+    return [...SPOTS.map((s) => buildFlower(s, MEMORIES[s.i], shared)), ...FUTURE.map((s) => buildFlower(s, {}, shared))]
   }, [])
 
   // photos load in the background; a missing or misspelt photo leaves a soft blank centre instead of breaking the page
@@ -162,7 +163,7 @@ export default function MemoryFlowers() {
     let dead = false
     flowers.forEach((f, i) => {
       const m = MEMORIES[i]
-      if (!m.photo) return
+      if (!m?.photo) return
       loadPhotoTexture(m.photo, m.focus).then((tex) => {
         if (dead) return tex.dispose()
         f.bloomU.uMap.value = tex
@@ -176,7 +177,7 @@ export default function MemoryFlowers() {
     const t = live.time
     dt = Math.min(dt, 0.05)
     flowers.forEach((f, i) => {
-      const top = SPOTS[i].top
+      const top = f.top
       const d = camera.position.distanceTo(top)
       const active = live.memory === i ? 1 : 0
       const target = Math.max(1 - THREE.MathUtils.smoothstep(d, 3.5, 9.5), active) // open when near, or when it is the current memory

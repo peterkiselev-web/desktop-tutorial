@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
-import { useValley } from '../store'
-import { setAmbience } from '../audio/ambience'
+import { useEffect, useRef, useState } from 'react'
+import { useValley, live } from '../store'
+import { setMusic } from '../audio/music'
 import { GARDEN, MEMORIES } from '../memories'
-import { SPOTS, SPACING, P_FINALE } from '../memory/layout'
+import { SPOTS, SPACING, P_FINALE, chapterAt } from '../memory/layout'
 import { goToMemory, nextMemory, prevMemory, restart, openPhoto } from '../memory/nav'
 import { photoURL } from '../memory/photos'
+import { lifetime, fmt } from '../memory/lifetime'
 
 const Icon = {
   soundOn: <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" /></svg>,
@@ -16,18 +17,41 @@ const Icon = {
   photo: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2" fill="none" /><circle cx="9" cy="10" r="1.6" /><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" fill="none" /></svg>,
 }
 
-// an optional song (GARDEN.music) plays instead of the synthesised garden sounds
-let song = null
-function setSound(on) {
-  if (!GARDEN.music) return setAmbience(on)
-  song ??= Object.assign(new Audio(photoURL(GARDEN.music)), { loop: true, volume: 0.7 })
-  if (on) song.play().catch(() => {})
-  else song.pause()
+const ORDINAL = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+
+/** a chapter's title, fading in and out as she walks through the gap before its first memory */
+function ChapterCard() {
+  const ref = useRef()
+  const [c, setC] = useState(null)
+  useEffect(() => {
+    let raf = 0, shown = null
+    const tick = () => {
+      const st = useValley.getState()
+      const at = st.started && st.lightbox === null && !st.focus ? chapterAt(live.progress) : null
+      if (at && at.c !== shown) { shown = at.c; setC(at.c) }
+      if (ref.current) ref.current.style.opacity = at ? at.o : 0
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  return (
+    <div ref={ref} className="chapter" aria-live="polite">
+      {c && <>
+        <span className="kicker">Chapter {ORDINAL[c.n] ?? c.n + 1}</span>
+        <h2>{c.title}</h2>
+        <span className="flourish" aria-hidden="true" />
+      </>}
+    </div>
+  )
 }
 
 export default function Overlay() {
-  const { started, scrolled, focus, sound, memory, lightbox, finale, set } = useValley()
-  const toggleSound = () => { setSound(!sound); set({ sound: !sound }) }
+  const { began, started, scrolled, focus, sound, memory, lightbox, finale, epilogue, set } = useValley()
+  const [L] = useState(() => lifetime())
+  const toggleSound = () => { setMusic(!sound); set({ sound: !sound }) }
+  const begin = () => { setMusic(true); set({ began: true, sound: true }) }
+  const letter = GARDEN.letter?.filter(Boolean) ?? []
   const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
   const m = memory >= 0 ? MEMORIES[memory] : null
   const lb = lightbox !== null ? MEMORIES[lightbox] : null
@@ -38,7 +62,7 @@ export default function Overlay() {
 
   return (
     <div className="ui">
-      <header className="bar">
+      <header className={`bar ${began ? '' : 'hide'}`}>
         <span className="brand">{GARDEN.title}<small>For {GARDEN.forName}</small></span>
         <nav>
           <button className="pill" onClick={toggleSound} aria-pressed={sound} title={GARDEN.music ? 'Our song' : 'Garden sounds'}>
@@ -48,20 +72,54 @@ export default function Overlay() {
         </nav>
       </header>
 
-      {/* the opening title, while the camera glides down into the garden */}
-      <div className={`intro ${started ? '' : 'on'}`} aria-hidden={started}>
-        <span className="for">For {GARDEN.forName}</span>
-        <h1>{GARDEN.title}</h1>
+      {/* the opening: her name and a Begin button over the wide view of the garden. Begin starts the music */}
+      <div className={`gate ${began ? '' : 'on'}`} aria-hidden={began}>
+        <span className="for">For</span>
+        <span className="name">{GARDEN.forName}</span>
+        {L.week ? (
+          <div className="life">
+            <p>An average lifetime is about <b>{fmt(L.days)}</b> days.</p>
+            <p>That's <b>{fmt(L.weeks)}</b> weeks.</p>
+            <p className="ours">This is week {L.week} of ours.</p>
+          </div>
+        ) : (
+          <><h1>{GARDEN.title}</h1><p>{GARDEN.subtitle}</p></>
+        )}
+        <button className="pill begin" onClick={begin} tabIndex={began ? -1 : 0}>Begin</button>
+        <small>{Icon.soundOn}Best with your sound on</small>
+      </div>
+
+      {/* while the camera glides down into the garden */}
+      <div className={`intro ${began && !started ? 'on' : ''}`} aria-hidden={!began || started}>
         <p>{GARDEN.subtitle}</p>
       </div>
 
-      <div className={`scroll-hint ${started && scrolled < 0.02 && !focus && lightbox === null ? 'on' : ''}`}>
+      <ChapterCard />
+
+      {/* the epilogue: the view rises over the whole field, full of empty flowers still to fill */}
+      <div className={`epilogue ${epilogue ? 'on' : ''}`} aria-hidden={!epilogue}>
+        {L.week ? (
+          <>
+            <p>A lifetime is about {fmt(L.weeks)} weeks.</p>
+            <h2>We've filled {L.week}.</h2>
+            <p>{L.left ? `About ${fmt(L.left)} are still waiting for us. Let's fill every one, together.` : 'All the rest are still out there, waiting for us to fill them together.'}</p>
+          </>
+        ) : (
+          <>
+            <h2>And so many more to come.</h2>
+            <p>Every empty flower out there is a memory we haven't made yet.</p>
+          </>
+        )}
+        <button className="pill" onClick={restart} tabIndex={epilogue ? 0 : -1}>Walk through it again</button>
+      </div>
+
+      <div className={`scroll-hint ${started && scrolled < 0.004 && !focus && lightbox === null ? 'on' : ''}`}>
         <span className="track"><span className="dot" /></span>
         <span>Scroll or swipe up to walk · tap a flower</span>
       </div>
 
       {/* the timeline: one dot per memory, in the order you walk past them */}
-      <nav className={`timeline ${started ? 'on' : ''}`} aria-label="Memories" style={{ '--gapf': SPACING / P_FINALE }}>
+      <nav className={`timeline ${started && !epilogue ? 'on' : ''}`} aria-label="Memories" style={{ '--gapf': SPACING / P_FINALE }}>
         <span className="rail"><span style={{ transform: `scaleY(${Math.min(scrolled / P_FINALE, 1)})` }} /></span>
         {SPOTS.map((s) => (
           <button key={s.i} className={`stop ${memory === s.i ? 'here' : ''} ${scrolled > s.p - 0.005 ? 'past' : ''}`}
@@ -84,14 +142,13 @@ export default function Overlay() {
             </>
           )}
         </article>
-        <div className={`finale ${finale ? 'on' : ''}`}>
-          <p>{GARDEN.finaleNote}</p>
-          <button className="pill" onClick={restart}>Walk through it again</button>
+        <div className={`finale ${finale && !epilogue ? 'on' : ''} ${letter.length ? 'letter' : ''}`}>
+          {letter.length ? <div className="letter-body">{letter.map((t, i) => <p key={i}>{t}</p>)}</div> : <p>{GARDEN.finaleNote}</p>}
         </div>
-        <div className="steps">
+        <div className={`steps ${epilogue ? 'gone' : ''}`}>
           <button className="pill icon" onClick={prevMemory} aria-label="Previous memory" disabled={scrolled < 0.01}>{Icon.prev}</button>
-          {!finale && <button className="pill" onClick={nextMemory}>
-            <span>{memory === MEMORIES.length - 1 ? 'Onward' : memory >= 0 ? 'Next memory' : 'Walk on'}</span>{Icon.next}
+          {!epilogue && <button className="pill" onClick={nextMemory}>
+            <span>{finale ? 'Keep walking' : memory === MEMORIES.length - 1 ? 'Onward' : memory >= 0 ? 'Next memory' : 'Walk on'}</span>{Icon.next}
           </button>}
         </div>
       </div>

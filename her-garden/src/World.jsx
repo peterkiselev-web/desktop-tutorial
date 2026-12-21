@@ -19,6 +19,8 @@ import DayNightFlowers from './night/DayNightFlowers'
 import RealGrass from './night/RealGrass'
 import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
 import MemoryFlowers from './memory/MemoryFlowers'
+import Sparkles from './memory/Sparkles'
+import FutureField from './memory/FutureField'
 import Journey from './memory/Journey'
 import Finale from './memory/Finale'
 import { P_LAST } from './memory/layout'
@@ -95,7 +97,7 @@ export default function World({ quality = 'high' }) {
       {REEL ? <NightFlowers /> : <NightFlowers from={P_LAST - 0.02} to={0.995} count={420} />}
       {REEL ? <Fireflies /> : <Fireflies from={P_LAST - 0.02} to={1} count={1100} />}
       {REEL && <FireflyHearts />}
-      {!REEL && <><MemoryFlowers /><Journey /><Finale text={GARDEN.finaleWords} /></>}
+      {!REEL && <><MemoryFlowers /><Sparkles /><FutureField /><Journey /><Finale text={GARDEN.finaleWords} /></>}
       {FX && <EffectComposer multisampling={4}>
         {q.dof ? <DepthOfField worldFocusDistance={4.5} worldFocusRange={9} bokehScale={2.2} /> : <></>}
         <NightGrade />

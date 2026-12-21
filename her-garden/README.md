@@ -1,15 +1,19 @@
 # Our Garden
 
 A walk through a 3D flower garden where every special flower holds a photo of us, from the day we met
-to today. Scroll (or swipe up on a phone) to walk the path. Each memory flower opens as you reach it,
-the view turns to face it, and its date and story appear. Tap the flower to see the photo full screen.
-The light goes from golden hour at the first memories to sunset at the latest ones, then night falls,
-the fireflies come out, and they write a message in the sky.
+to today. It opens on her name, how many weeks there are in a lifetime and which week of yours this
+is; Begin starts the music and the view glides down into the flowers. Scroll (or swipe up on a phone)
+to walk the path. Chapter titles appear between groups of memories. Each memory flower opens as you
+reach it, sparkles, the view turns to face it, and its date and story appear. Tap the flower to see
+the photo full screen. The light goes from golden hour at the first memories to sunset at the latest
+ones. Past the last photo, empty flowers line the path, night falls, and the fireflies write a message
+in the sky. Keep scrolling and the view rises at first light over the whole field, full of empty
+flowers: the weeks still to fill.
 
 Built on **Her Garden** by [@arpita_techai](https://instagram.com/arpita_techai)
 ([original code](https://github.com/Argupta99/creative-code-reels/tree/main/her-garden)).
 The garden, flowers, sky, fireflies and the reel are hers; the memory flowers, timeline, photo view,
-day-to-night walk and finale on the walk were added on top.
+chapters, music, day-to-night walk, finale and epilogue on the walk were added on top.
 
 ## Run it (VS Code)
 
@@ -53,8 +57,16 @@ a private copy that git ignores:
 4. Optional:
    - `color: 'lavender'` on a memory picks its petals: pink, peach, coral, lavender, cream, rose or gold.
    - `focus: [0.5, 0.25]` chooses which part of the photo shows in the round flower (0 to 1 across and down).
-   - `music: 'music/our-song.mp3'` in `GARDEN` plays your song when the sound button is pressed
-     (put the file in `public/music/`).
+   - `chapter: 'The day we met'` on a memory starts a chapter there: the walk leaves a gap before it
+     and the title appears as she walks in.
+   - `music: 'memories/ours/song.mp3'` in `GARDEN` plays your song from Begin onward, looping (put the
+     MP3 there; that folder is private). Without it, or if it can't play, the garden's own piano piece
+     plays: `public/music/garden-theme.mp3`, an original made by `tools/compose.py`.
+   - `met: '2025-06-14'` (the day you met) turns on the weeks: the opening says how many days and weeks are in a
+     lifetime of `lifetimeYears` (80) and which week of yours this is, worked out on the day she opens
+     it; the ending says how many you have filled. Add both birthdays as `born: ['YYYY-MM-DD', ...]`
+     and the ending also counts the weeks left until the older of you turns 80.
+   - `letter: ['First paragraph', 'Second']` shows your letter at the end, under the fireflies.
 
 The photos in `public/memories/` are placeholders labelled "your photo here", used only when there
 is no `memories.private.js`.
@@ -63,12 +75,13 @@ is no `memories.private.js`.
 
 | | Computer | Phone |
 |---|---|---|
-| Walk | scroll, or arrow keys / space to jump memory to memory | swipe up and down, or the Next memory button |
+| Walk | scroll, or arrow keys / space to jump memory to memory | swipe up and down (about one memory a swipe), or the Next memory button |
 | Look around | drag | swipe sideways |
 | See a photo | click the memory flower or "See the photo" | tap the flower or "See the photo" |
 | Jump to a memory | the dots on the right | the dots on the right |
 
-Handy while editing: `?p=0.5` starts halfway along the path (0 is the start, 1 is the end).
+Handy while editing: `?p=0.5` starts halfway along the path, skipping the Begin screen (0 is the start,
+1 the end of the path, 1.12 the top of the epilogue).
 
 ## Sharing it with her
 
@@ -84,7 +97,10 @@ you mean to show the photos to. Anyone with the link to wherever you host it can
 
 - `src/memories.js`: sample memories and words, and the switch to your private copy
 - `src/memories.private.js` (not in git): your memories and words, the file you edit
-- `src/memory/`: the memory flowers, their layout on the path, photo loading, day-to-night, the finale
+- `src/memory/`: the memory flowers, their layout and chapters, sparkles, photo loading, day-to-night,
+  the finale, the lifetime numbers and the epilogue's field of empty flowers
+- `src/audio/`: the music player and the creator's garden sounds
+- `tools/compose.py`: writes `public/music/garden-theme.mp3` (needs Python with numpy, and ffmpeg)
 - `src/camera/CameraDirector.jsx`: walking, swiping, turning to each memory
 - `src/ui/Overlay.jsx`, `src/styles.css`: title, captions, timeline, photo view
 - `src/night/`: the creator's reel (camera, time of day, night flowers, fireflies, code editor)

@@ -6,7 +6,7 @@ import { PATH, heightAt } from '../world/terrain'
 import { useValley, live } from '../store'
 import { windUniforms } from '../shaders/wind'
 import { SPECIES } from '../flowers/geometry'
-import { SPOTS, WINDOW, P_FINALE, nearestSpot, memoryAt, walkScale } from '../memory/layout'
+import { SPOTS, WINDOW, P_FINALE, END, nearestSpot, memoryAt, walkScale } from '../memory/layout'
 import { cam, nextMemory, prevMemory, openPhoto } from '../memory/nav'
 
 const damp = THREE.MathUtils.damp
@@ -30,25 +30,29 @@ export default function CameraDirector() {
     lastInput: -10, drag: null, moved: 0, pointerT: 0, cx: 0, cy: 0, cxS: 0, cyS: 0,
     pos: new THREE.Vector3(), look: new THREE.Vector3(), focusPos: new THREE.Vector3(), focusLook: new THREE.Vector3(),
   }), [])
-  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), q: new THREE.Vector3() }), [])
+  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), q: new THREE.Vector3(), e: new THREE.Vector3() }), [])
   const fTween = useRef()
 
   // the buttons, timeline dots and keys move the walk through here
   useEffect(() => {
     cam.go = (p) => {
-      s.pT = THREE.MathUtils.clamp(p, 0, 1)
+      s.pT = THREE.MathUtils.clamp(p, 0, END)
       s.lastInput = live.time
       if (useValley.getState().focus) useValley.getState().set({ focus: null })
     }
+    cam.jump = (p) => { cam.go(p); s.p = s.pT }
     cam.target = () => s.pT
   }, [])
 
-  // intro flight
+  // intro flight: waits on the wide view until she presses Begin (which also starts the music)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
-    if (q.has('p')) { s.intro = 1; s.p = s.pT = Number(q.get('p')); useValley.getState().set({ started: true }); return }
-    const tw = gsap.to(s, { intro: 1, duration: 8, ease: 'power2.inOut', delay: 0.5, onComplete: () => useValley.getState().set({ started: true }) })
-    return () => tw.kill()
+    if (q.has('p')) { s.intro = 1; s.p = s.pT = Number(q.get('p')); useValley.getState().set({ began: true, started: true }); return }
+    let tw = null
+    const fly = () => { tw ??= gsap.to(s, { intro: 1, duration: 9, ease: 'power2.inOut', delay: 0.6, onComplete: () => useValley.getState().set({ started: true }) }) }
+    if (useValley.getState().began) fly()
+    const unsub = useValley.subscribe((st) => st.began && fly())
+    return () => { unsub(); tw?.kill() }
   }, [])
 
   // focus in / out on a flower
@@ -74,7 +78,7 @@ export default function CameraDirector() {
       e.preventDefault()
       if (s.intro < 0.98 || st().lightbox !== null) return
       leaveFocus()
-      s.pT = THREE.MathUtils.clamp(s.pT + e.deltaY * 0.00014 * walkScale(s.pT), 0, 1)
+      s.pT = THREE.MathUtils.clamp(s.pT + e.deltaY * 0.00014 * walkScale(s.pT), 0, END)
       s.lastInput = live.time
     }
     const pointerToRay = (e) => {
@@ -111,7 +115,7 @@ export default function CameraDirector() {
           if (!s.drag.axis && s.moved > 10) s.drag.axis = Math.abs(dy) > Math.abs(dx) ? 'walk' : 'look'
           if (s.drag.axis === 'walk' && s.intro >= 0.98 && st().lightbox === null) {
             leaveFocus()
-            s.pT = THREE.MathUtils.clamp(s.drag.p - dy * 0.00045 * walkScale(s.drag.p), 0, 1)
+            s.pT = THREE.MathUtils.clamp(s.drag.p - dy * 0.0002 * walkScale(s.drag.p), 0, END)   // about one memory per swipe
           } else if (s.drag.axis === 'look') s.yawT = s.drag.yaw - dx * 0.005
           return
         }
@@ -244,13 +248,24 @@ export default function CameraDirector() {
     // zoom in on the memory flower so its photo reads well (wider on a phone held upright, so it fits)
     const needH = Math.max(1.35, 1.0 / camera.aspect)
     const memFov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(needH / 2 / Math.max(memDist, 0.5))), 38, 66)
-    const fov = THREE.MathUtils.lerp(BASE_FOV, memFov, s.mem)
+    // the epilogue: past the end of the path the view rises and draws back over the whole field
+    const zr = THREE.MathUtils.smoothstep(s.p, 1, END)
+    const zoom = zr * zr * (3 - 2 * zr)
+    live.zoom = zoom
+    const fov = THREE.MathUtils.lerp(THREE.MathUtils.lerp(BASE_FOV, memFov, s.mem), 60, zoom)
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix() }
 
     // intro: a wide view across the garden, gliding forward and down into the flowers
     const e = s.intro
     s.pos.set(THREE.MathUtils.lerp(a.x + 3, a.x, e), THREE.MathUtils.lerp(a.y + 4.2, a.y, e), THREE.MathUtils.lerp(a.z + 16, a.z, e))
     s.look.set(THREE.MathUtils.lerp(a.x - 1, lookPath.x, e), THREE.MathUtils.lerp(a.y - 1.2, lookPath.y, e), THREE.MathUtils.lerp(a.z - 14, lookPath.z, e))
+    if (zoom > 0) {
+      const rise = 34 * THREE.MathUtils.smoothstep(zoom, 0, 0.85), back = 38 * zoom * zoom, turn = 0.35 * zoom
+      const bx = -dir.x * back, bz = -dir.z * back, c = Math.cos(turn), sn = Math.sin(turn)
+      s.pos.set(a.x + bx * c - bz * sn, a.y + rise, a.z + bx * sn + bz * c)
+      const fx2 = a.x + dir.x * 70, fz2 = a.z + dir.z * 70
+      s.look.lerp(tmp.e.set(fx2, heightAt(fx2, fz2) + 2, fz2), THREE.MathUtils.smoothstep(zoom, 0, 0.7))
+    }
     // exploring a flower
     if (s.f > 0) {
       s.pos.lerp(s.focusPos, s.f)
@@ -263,8 +278,8 @@ export default function CameraDirector() {
     const cur = s.intro >= 0.98 ? memoryAt(s.p, 0.75) : -1
     live.memory = cur
     const v = useValley.getState()
-    const fin = s.p > P_FINALE
-    if (v.memory !== cur || v.finale !== fin || Math.abs(v.scrolled - s.p) > 0.01) v.set({ memory: cur, finale: fin, scrolled: s.p })
+    const fin = s.p > P_FINALE, epi = s.p > 1.035
+    if (v.memory !== cur || v.finale !== fin || v.epilogue !== epi || Math.abs(v.scrolled - s.p) > 0.01) v.set({ memory: cur, finale: fin, epilogue: epi, scrolled: s.p })
   })
   return null
 }
