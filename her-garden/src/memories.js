@@ -15,6 +15,8 @@
 //                   from 0 to 1 (default [0.5, 0.45], a little above the middle).
 //                   Example: [0.5, 0.25] keeps faces near the top of a tall photo.
 //    chapter: 'The day we met'   starts a new chapter at this memory: its title appears as she walks in.
+//    date: '2021-03-14' shows as "14 March", plus the week of your relationship once `met` is set.
+//          '2021-03' shows the month; any other text ('Summer') shows as written.
 //
 //  KEEPING IT PRIVATE: this repository is public. To keep your photos and words out of it,
 //  copy this file to  src/memories.private.js  and put your photos in  public/memories/ours/ .
@@ -42,7 +44,7 @@ export const GARDEN = own?.GARDEN ?? {
   letter: [],                     // optional: a letter shown at the end, one string per paragraph
 }
 
-export const MEMORIES = own?.MEMORIES ?? [
+const MEMORY_LIST = own?.MEMORIES ?? [
   {
     chapter: 'The beginning',
     date: 'March 2021',
@@ -93,3 +95,24 @@ export const MEMORIES = own?.MEMORIES ?? [
     photo: 'memories/08.jpg',
   },
 ]
+
+// A date written as '2026-11-12' shows as "12 November · Week 7" (the week counted from `met`),
+// '2026-11' as "November". The year is added when it differs from the year you met.
+// Anything else ('Week 2', 'Summer') shows exactly as written.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+function showDate(s) {
+  const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(s || '')
+  if (!m) return s
+  const [y, mo, d] = [+m[1], +m[2], m[3] ? +m[3] : 0]
+  const met = /^(\d{4})-(\d{2})-(\d{2})$/.exec(GARDEN.met || '')
+  const year = met && +met[1] === y ? '' : ` ${y}`
+  if (!d) return `${MONTHS[mo - 1]}${year}`
+  let label = `${d} ${MONTHS[mo - 1]}${year}`
+  if (met) {
+    const day = Math.round((Date.UTC(y, mo - 1, d) - Date.UTC(+met[1], +met[2] - 1, +met[3])) / 864e5) + 1
+    if (day >= 1) label += day === 1 ? ' · Day 1' : ` · Week ${Math.ceil(day / 7)}`
+  }
+  return label
+}
+
+export const MEMORIES = MEMORY_LIST.map((m) => ({ ...m, date: showDate(m.date) }))
