@@ -5,3 +5,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.mp4
+
+# personal: your real memories and photos stay on your computer, never in this public repo
+src/memories.private.js
+public/memories/ours/

@@ -65,8 +65,9 @@ export default function Overlay() {
         <span className="rail"><span style={{ transform: `scaleY(${Math.min(scrolled / P_FINALE, 1)})` }} /></span>
         {SPOTS.map((s) => (
           <button key={s.i} className={`stop ${memory === s.i ? 'here' : ''} ${scrolled > s.p - 0.005 ? 'past' : ''}`}
-            style={{ top: `${(s.p / P_FINALE) * 100}%` }} onClick={() => goToMemory(s.i)} aria-label={`${MEMORIES[s.i].date}: ${MEMORIES[s.i].title}`}>
-            <span className="label">{MEMORIES[s.i].date}</span>
+            style={{ top: `${(s.p / P_FINALE) * 100}%` }} onClick={() => goToMemory(s.i)}
+            aria-label={[MEMORIES[s.i].date, MEMORIES[s.i].title].filter(Boolean).join(': ')}>
+            <span className="label">{MEMORIES[s.i].date || MEMORIES[s.i].title}</span>
           </button>
         ))}
         <button className={`stop end ${finale ? 'here' : ''}`} style={{ top: '100%' }} onClick={() => nextMemory()} aria-label="The end of the path">♥</button>

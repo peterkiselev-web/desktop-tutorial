@@ -15,9 +15,16 @@
 //                   from 0 to 1 (default [0.5, 0.45], a little above the middle).
 //                   Example: [0.5, 0.25] keeps faces near the top of a tall photo.
 //
+//  KEEPING IT PRIVATE: this repository is public. To keep your photos and words out of it,
+//  copy this file to  src/memories.private.js  and put your photos in  public/memories/ours/ .
+//  git ignores both, and while memories.private.js exists the garden uses it instead of this file.
+//
 //  Everything below is sample text. Replace it with your own words.
 
-export const GARDEN = {
+// your private copy, if there is one (an empty match when the file doesn't exist)
+const own = Object.values(import.meta.glob('./memories.private.js', { eager: true }))[0]
+
+export const GARDEN = own?.GARDEN ?? {
   forName: 'You',                 // the opening line reads "For You": put her name here
   title: 'Our Garden',
   subtitle: 'Every flower holds a memory of us',
@@ -26,7 +33,7 @@ export const GARDEN = {
   music: '',                      // optional song, e.g. 'music/our-song.mp3' (put the file in public/music/)
 }
 
-export const MEMORIES = [
+export const MEMORIES = own?.MEMORIES ?? [
   {
     date: 'March 2021',
     title: 'The day we met',

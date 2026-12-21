@@ -35,15 +35,20 @@ Add `?q=medium` or `?q=low` if the computer is slow (phones get `medium` automat
 
 ## Make it yours
 
-Everything personal lives in one file: **`src/memories.js`**.
+Everything personal lives in one file. This repository is public, so keep your real memories in
+a private copy that git ignores:
 
-1. Put your photos in `public/memories/` as JPG, PNG or WebP. iPhone photos are often HEIC, which
-   browsers can't show: export or share them as JPG first. About 1600 px on the long side is plenty.
-2. In `src/memories.js`, add one entry per memory, **oldest first**:
+1. Copy `src/memories.js` to **`src/memories.private.js`** and put your photos in
+   **`public/memories/ours/`**. git ignores both, so they never reach GitHub, and while
+   `memories.private.js` exists the garden uses it instead of the samples in `memories.js`.
+   Use JPG, PNG or WebP. iPhone photos are often HEIC, which browsers can't show: export or share
+   them as JPG first. About 1600 px on the long side is plenty.
+2. In `src/memories.private.js`, add one entry per memory, **oldest first**:
    ```js
-   { date: 'March 2021', title: 'The day we met', text: 'A line or two about it.', photo: 'memories/01.jpg' },
+   { date: 'March 2021', title: 'The day we met', text: 'A line or two about it.', photo: 'memories/ours/01.jpg' },
    ```
-   Any number of memories works; they spread out evenly along the path.
+   Any number of memories works; they spread out evenly along the path. A memory with no `date`
+   shows its title on the timeline instead.
 3. Set `forName` (her name), the title, the words the fireflies write (`finaleWords`) and the closing line.
 4. Optional:
    - `color: 'lavender'` on a memory picks its petals: pink, peach, coral, lavender, cream, rose or gold.
@@ -51,7 +56,8 @@ Everything personal lives in one file: **`src/memories.js`**.
    - `music: 'music/our-song.mp3'` in `GARDEN` plays your song when the sound button is pressed
      (put the file in `public/music/`).
 
-The photos in `public/memories/` now are placeholders labelled "your photo here". Replace them.
+The photos in `public/memories/` are placeholders labelled "your photo here", used only when there
+is no `memories.private.js`.
 
 ## Controls
 
@@ -69,13 +75,15 @@ Handy while editing: `?p=0.5` starts halfway along the path (0 is the start, 1 i
 `npm run build` makes a `dist/` folder: a finished website that works from any folder or web host.
 
 **Privacy:** the GitHub repository this lives in is **public**, and its GitHub Pages site publishes
-whatever is on `main`. Photos committed to this repo can be seen by anyone, even on a branch. If the
-photos are private, keep them out of git (add `public/memories/` to `.gitignore`) and share the built
-`dist/` folder privately instead, or move the project to a private repository.
+whatever is on `main`. Photos committed to this repo can be seen by anyone, even on a branch. That is
+why `memories.private.js` and `public/memories/ours/` are in `.gitignore`. A build made on your
+computer does include them (`dist/memories/ours/`), so share that `dist/` folder only with people
+you mean to show the photos to. Anyone with the link to wherever you host it can see them.
 
 ## Files
 
-- `src/memories.js`: your memories and words (the file you edit)
+- `src/memories.js`: sample memories and words, and the switch to your private copy
+- `src/memories.private.js` (not in git): your memories and words, the file you edit
 - `src/memory/`: the memory flowers, their layout on the path, photo loading, day-to-night, the finale
 - `src/camera/CameraDirector.jsx`: walking, swiping, turning to each memory
 - `src/ui/Overlay.jsx`, `src/styles.css`: title, captions, timeline, photo view
