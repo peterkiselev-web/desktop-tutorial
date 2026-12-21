@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useValley } from '../store'
 import { setAmbience } from '../audio/ambience'
 import { GARDEN, MEMORIES } from '../memories'
-import { SPOTS, P_FINALE } from '../memory/layout'
+import { SPOTS, SPACING, P_FINALE } from '../memory/layout'
 import { goToMemory, nextMemory, prevMemory, restart, openPhoto } from '../memory/nav'
 import { photoURL } from '../memory/photos'
 
@@ -61,7 +61,7 @@ export default function Overlay() {
       </div>
 
       {/* the timeline: one dot per memory, in the order you walk past them */}
-      <nav className={`timeline ${started ? 'on' : ''}`} aria-label="Memories">
+      <nav className={`timeline ${started ? 'on' : ''}`} aria-label="Memories" style={{ '--gapf': SPACING / P_FINALE }}>
         <span className="rail"><span style={{ transform: `scaleY(${Math.min(scrolled / P_FINALE, 1)})` }} /></span>
         {SPOTS.map((s) => (
           <button key={s.i} className={`stop ${memory === s.i ? 'here' : ''} ${scrolled > s.p - 0.005 ? 'past' : ''}`}

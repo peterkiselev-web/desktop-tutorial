@@ -9,9 +9,19 @@ export const P_FIRST = 0.075          // first memory, shortly after the intro f
 export const P_LAST = 0.84            // last memory ("today"), at sunset
 export const P_FINALE = 0.955         // past here night has fallen and the fireflies write the finale
 const LEN = PATH.getLength()
-const SPACING = N > 1 ? (P_LAST - P_FIRST) / (N - 1) : 0.3
+/** distance (in path units) between neighbouring memories */
+export const SPACING = N > 1 ? (P_LAST - P_FIRST) / (N - 1) : 0.3
 /** half-width (in path units) of the stretch where a memory is "the one you are at" */
-export const WINDOW = Math.min(0.03, Math.max(SPACING * 0.42, 0.01))
+export const WINDOW = Math.min(0.03, Math.max(SPACING * 0.42, 0.004))
+
+// With many memories the flowers stand close together, so scrolling and swiping walk more slowly
+// among them (about the same effort per memory as with 20 or so). 1 = normal speed.
+const DENSE = THREE.MathUtils.clamp(SPACING / 0.035, 0.4, 1)
+export function walkScale(p) {
+  if (N < 2) return 1
+  const among = THREE.MathUtils.smoothstep(p, P_FIRST - 0.04, P_FIRST) * (1 - THREE.MathUtils.smoothstep(p, P_LAST, P_LAST + 0.04))
+  return 1 + (DENSE - 1) * among
+}
 const AHEAD = 1.3 / LEN               // the flower stands ~1.3 m beyond its viewing point...
 const LATERAL = 0.8                   // ...and 0.8 m to the side of the path
 

@@ -6,7 +6,7 @@ import { PATH, heightAt } from '../world/terrain'
 import { useValley, live } from '../store'
 import { windUniforms } from '../shaders/wind'
 import { SPECIES } from '../flowers/geometry'
-import { SPOTS, WINDOW, P_FINALE, nearestSpot, memoryAt } from '../memory/layout'
+import { SPOTS, WINDOW, P_FINALE, nearestSpot, memoryAt, walkScale } from '../memory/layout'
 import { cam, nextMemory, prevMemory, openPhoto } from '../memory/nav'
 
 const damp = THREE.MathUtils.damp
@@ -74,7 +74,7 @@ export default function CameraDirector() {
       e.preventDefault()
       if (s.intro < 0.98 || st().lightbox !== null) return
       leaveFocus()
-      s.pT = THREE.MathUtils.clamp(s.pT + e.deltaY * 0.00014, 0, 1)
+      s.pT = THREE.MathUtils.clamp(s.pT + e.deltaY * 0.00014 * walkScale(s.pT), 0, 1)
       s.lastInput = live.time
     }
     const pointerToRay = (e) => {
@@ -111,7 +111,7 @@ export default function CameraDirector() {
           if (!s.drag.axis && s.moved > 10) s.drag.axis = Math.abs(dy) > Math.abs(dx) ? 'walk' : 'look'
           if (s.drag.axis === 'walk' && s.intro >= 0.98 && st().lightbox === null) {
             leaveFocus()
-            s.pT = THREE.MathUtils.clamp(s.drag.p - dy * 0.00045, 0, 1)
+            s.pT = THREE.MathUtils.clamp(s.drag.p - dy * 0.00045 * walkScale(s.drag.p), 0, 1)
           } else if (s.drag.axis === 'look') s.yawT = s.drag.yaw - dx * 0.005
           return
         }
@@ -223,8 +223,12 @@ export default function CameraDirector() {
     const dm = s.p - m.p
     const wMem = THREE.MathUtils.smoothstep(dm, -WINDOW * 1.6, -WINDOW * 0.35) * (1 - THREE.MathUtils.smoothstep(dm, WINDOW * 0.35, WINDOW * 1.3))
     s.mem = damp(s.mem, wMem * (1 - s.f), 4, dt)
+    // glide (not jump) to the next flower when the nearest one changes: with flowers close together
+    // that change happens while the view is still partly turned toward the last one
+    if (!s.memPt) s.memPt = m.top.clone()
+    s.memPt.lerp(m.top, 1 - Math.exp(-6 * dt))
     const portrait = camera.aspect < 0.9
-    const toMem = tmp.c.set(m.top.x - a.x, m.top.y - (portrait ? 0.13 : 0.05) - a.y, m.top.z - a.z) // aim a little low so the bloom sits above the caption
+    const toMem = tmp.c.set(s.memPt.x - a.x, s.memPt.y - (portrait ? 0.13 : 0.05) - a.y, s.memPt.z - a.z) // aim a little low so the bloom sits above the caption
     const memDist = toMem.length()
     toMem.normalize()
     const fwd = tmp.d.set(dir.x, -0.04, dir.z).normalize().lerp(toMem, s.mem).normalize()

@@ -9,7 +9,9 @@ export function photoURL(path) {
   return import.meta.env.BASE_URL + path.replace(/^\.\//, '')
 }
 
-export async function loadPhotoTexture(path, focus = [0.5, 0.45], size = 768) {
+// 512 px is sharp enough for the flower (a few hundred pixels on screen) and keeps 50 or so
+// photos within a phone's graphics memory; the full photo is shown separately, in the photo view
+export async function loadPhotoTexture(path, focus = [0.5, 0.45], size = 512) {
   const img = new Image()
   img.decoding = 'async'
   img.src = photoURL(path)
