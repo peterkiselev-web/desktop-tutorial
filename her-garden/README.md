@@ -93,6 +93,26 @@ why `memories.private.js` and `public/memories/ours/` are in `.gitignore`. A bui
 computer does include them (`dist/memories/ours/`), so share that `dist/` folder only with people
 you mean to show the photos to. Anyone with the link to wherever you host it can see them.
 
+### A private link with a password (Vercel)
+
+`middleware.js` puts a password page in front of the whole site when it is hosted on Vercel
+(it is ignored everywhere else). Vercel checks the password on its server, so the page, the code
+and the photos are only sent after the right password. The lock page shows no names or photos.
+
+From this folder, on your own computer (with your photos in place):
+
+```bash
+npx vercel login                                # sign in in the browser
+npx vercel link --yes --project our-garden      # creates the project
+npx vercel env add GARDEN_PASSWORD production   # type the password when asked
+npx vercel build --prod                         # builds here, with your private photos
+npx vercel deploy --prebuilt --prod             # uploads only the built site; prints the link
+```
+
+Capitals, spaces, dashes and dots in the password are ignored, so it is easy to type on a phone.
+Optional: `GARDEN_HINT` adds a hint line under the box. To change the password, change the variable
+in the Vercel project settings and deploy again; everyone then has to enter the new one.
+
 ## Files
 
 - `src/memories.js`: sample memories and words, and the switch to your private copy

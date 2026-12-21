@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-single/
+# Vercel's local build output holds the private build: never commit it
+.vercel/
 __pycache__/
 .DS_Store
 Thumbs.db
