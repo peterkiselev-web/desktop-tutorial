@@ -96,8 +96,8 @@ const MEMORY_LIST = own?.MEMORIES ?? [
   },
 ]
 
-// A date written as '2026-11-12' shows as "12 November · Week 7" (the week counted from `met`),
-// '2026-11' as "November". The year is added when it differs from the year you met.
+// A date written as '2021-03-14' shows as "14 March · Week 3" (the week counted from `met`),
+// '2021-03' as "March". The year is added when it differs from the year you met.
 // Anything else ('Week 2', 'Summer') shows exactly as written.
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 function showDate(s) {
