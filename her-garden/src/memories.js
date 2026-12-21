@@ -1,0 +1,78 @@
+// =====================================================================
+//  YOUR GARDEN: this is the only file you need to edit.
+// =====================================================================
+//
+//  1. Put your photos in the folder  public/memories/
+//     Use JPG, PNG or WebP (not HEIC). About 1600 px on the long side is plenty.
+//  2. Add one entry per memory to MEMORIES below, OLDEST FIRST.
+//     Every entry becomes a flower along the path, in that order, so walking
+//     through the garden walks through your story up to today.
+//  3. Save. While `npm run dev` is running the page reloads by itself.
+//
+//  Optional extras on a memory:
+//    color: 'pink' | 'peach' | 'coral' | 'lavender' | 'cream' | 'rose' | 'gold'
+//    focus: [x, y]  which part of the photo shows in the round flower,
+//                   from 0 to 1 (default [0.5, 0.45], a little above the middle).
+//                   Example: [0.5, 0.25] keeps faces near the top of a tall photo.
+//
+//  Everything below is sample text. Replace it with your own words.
+
+export const GARDEN = {
+  forName: 'You',                 // the opening line reads "For You": put her name here
+  title: 'Our Garden',
+  subtitle: 'Every flower holds a memory of us',
+  finaleWords: 'I love you',      // the fireflies write this in the night sky at the end (keep it short)
+  finaleNote: 'And the garden keeps growing, one day at a time.',
+  music: '',                      // optional song, e.g. 'music/our-song.mp3' (put the file in public/music/)
+}
+
+export const MEMORIES = [
+  {
+    date: 'March 2021',
+    title: 'The day we met',
+    text: 'Write a line or two about this moment: where you were, what she wore, what you laughed about.',
+    photo: 'memories/01.jpg',
+  },
+  {
+    date: 'April 2021',
+    title: 'Our first date',
+    text: 'The place, the nerves, the thing you still remember her saying.',
+    photo: 'memories/02.jpg',
+  },
+  {
+    date: 'August 2021',
+    title: 'Our first trip',
+    text: 'A memory from the road. Keep it short so it reads well on a phone.',
+    photo: 'memories/03.jpg',
+  },
+  {
+    date: 'December 2021',
+    title: 'Our first winter',
+    text: 'Holidays, cold hands, warm drinks.',
+    photo: 'memories/04.jpg',
+  },
+  {
+    date: 'June 2022',
+    title: 'One year of us',
+    text: 'What changed in that first year, and what never did.',
+    photo: 'memories/05.jpg',
+  },
+  {
+    date: 'May 2023',
+    title: 'Our place',
+    text: 'The day the keys were ours, or any moment that felt like home.',
+    photo: 'memories/06.jpg',
+  },
+  {
+    date: 'September 2024',
+    title: 'The adventure',
+    text: 'Somewhere new, together.',
+    photo: 'memories/07.jpg',
+  },
+  {
+    date: 'Today',
+    title: 'Still my favourite',
+    text: 'Where you are now, and everything still ahead.',
+    photo: 'memories/08.jpg',
+  },
+]

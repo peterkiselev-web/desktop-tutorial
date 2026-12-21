@@ -17,6 +17,11 @@ import { windUniforms, windGLSL } from '../shaders/wind'
 import { rng, noise2, heightAt, distToPathFast, PATH } from '../world/terrain'
 import { SUN, FOG } from '../world/Landscape'
 import { setHeads } from '../store'
+import { nearMemory } from '../memory/layout'
+import { REEL } from '../night/tod'
+
+// on the walk, leave a little clearing around each memory flower so nothing hides it
+const cleared = (x, z, r) => !REEL && nearMemory(x, z, r)
 
 const SPR = Object.fromEntries(atlas.sprites.map((s) => [s.name, s]))
 const rectOf = (s) => [s.x / atlas.width, 1 - (s.y + s.h) / atlas.height, s.w / atlas.width, s.h / atlas.height]
@@ -49,7 +54,7 @@ function plantGarden(q) {
     const a = R() * Math.PI * 2, r = 0.3 + Math.pow(R(), 1.6) * 44
     const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
     const dp = distToPathFast(x, z)
-    if (dp < 0.5) continue
+    if (dp < 0.5 || cleared(x, z, 0.55)) continue
     // species drifts: poppies and cosmos each grow in their own soft patches
     const fp = noise2(x * 0.085 + 11.3, z * 0.085 - 4.1), fc = noise2(x * 0.085 - 27.7, z * 0.085 + 19.2)
     const wp = smooth(0.38, 0.62, fp), wc = smooth(0.4, 0.64, fc)
@@ -107,7 +112,7 @@ function plantGarden(q) {
     const a = R() * Math.PI * 2, r = 0.3 + Math.pow(R(), 1.35) * 26
     const x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r
     const dp = distToPathFast(x, z)
-    if (dp < 0.4) continue
+    if (dp < 0.4 || cleared(x, z, 0.3)) continue
     const fp = noise2(x * 0.085 + 11.3, z * 0.085 - 4.1), fc = noise2(x * 0.085 - 27.7, z * 0.085 + 19.2)
     const pick = R()
     const n = fp > 0.5 && pick < 0.7 ? 'leaf_poppy' : fc > 0.5 && pick < 0.7 ? 'leaf_cosmos' : R() < 0.55 ? 'leaf_broad' : 'leaf_stem'
@@ -264,7 +269,7 @@ function stemMesh(stems, uniforms) {
 }
 
 export default function PhotoFlowers({ quality = 'high' }) {
-  const tex = useLoader(THREE.TextureLoader, '/garden/atlas.webp')
+  const tex = useLoader(THREE.TextureLoader, import.meta.env.BASE_URL + 'garden/atlas.webp')
   const { cards, stems } = useMemo(() => {
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 4

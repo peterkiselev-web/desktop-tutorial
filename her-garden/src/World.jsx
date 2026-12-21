@@ -18,6 +18,11 @@ import FireflyHearts from './night/FireflyHearts'
 import DayNightFlowers from './night/DayNightFlowers'
 import RealGrass from './night/RealGrass'
 import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
+import MemoryFlowers from './memory/MemoryFlowers'
+import Journey from './memory/Journey'
+import Finale from './memory/Finale'
+import { P_LAST } from './memory/layout'
+import { GARDEN } from './memories'
 import * as THREE from 'three'
 
 const QUALITY = {
@@ -86,9 +91,11 @@ export default function World({ quality = 'high' }) {
       <LightRays />
       {REEL ? <><ReelDriver /><ReelCamera /></> : <CameraDirector />}
       {REEL && <DayNightFlowers />}
-      <NightFlowers />
-      <Fireflies />
+      {/* in the reel the night garden grows where the reel walks; on the walk it waits at the end of the path */}
+      {REEL ? <NightFlowers /> : <NightFlowers from={P_LAST - 0.02} to={0.995} count={420} />}
+      {REEL ? <Fireflies /> : <Fireflies from={P_LAST - 0.02} to={1} count={1100} />}
       {REEL && <FireflyHearts />}
+      {!REEL && <><MemoryFlowers /><Journey /><Finale text={GARDEN.finaleWords} /></>}
       {FX && <EffectComposer multisampling={4}>
         {q.dof ? <DepthOfField worldFocusDistance={4.5} worldFocusRange={9} bokehScale={2.2} /> : <></>}
         <NightGrade />

@@ -7,8 +7,9 @@ import { REEL, CODE, SCENE_H } from './night/tod'
 import { CodeEditor } from './night/CodeEditor'
 import { ReelOverlay } from './night/Reel'
 
-// ?q=low | medium | high (default high). Lower it on laptops with integrated graphics.
-const quality = new URLSearchParams(window.location.search).get('q') || 'high'
+// ?q=low | medium | high. Default: high on computers, medium on phones and tablets.
+const coarse = window.matchMedia?.('(pointer: coarse)').matches
+const quality = new URLSearchParams(window.location.search).get('q') || (coarse ? 'medium' : 'high')
 
 export default function App() {
   return (

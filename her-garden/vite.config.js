@@ -4,6 +4,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile'
 
 // `npm run build:single` -> one self-contained HTML file (font inlined)
 export default defineConfig(({ mode }) => ({
+  base: './', // relative links, so the built site works from any folder (GitHub Pages, a zip, etc.)
   plugins: [react(), ...(mode === 'single' ? [viteSingleFile()] : [])],
   build: { assetsInlineLimit: mode === 'single' ? 100_000_000 : 4096 },
 }))

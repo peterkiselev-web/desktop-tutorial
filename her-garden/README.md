@@ -1,16 +1,18 @@
-# 🌸 Her Garden: "she loves flowers… so I coded her a garden that never wilts"
+# Our Garden
 
-A 20-second 3D reel made **entirely with code**: React + Three.js (React Three Fiber).
+A walk through a 3D flower garden where every special flower holds a photo of us, from the day we met
+to today. Scroll (or swipe up on a phone) to walk the path. Each memory flower opens as you reach it,
+the view turns to face it, and its date and story appear. Tap the flower to see the photo full screen.
+The light goes from golden hour at the first memories to sunset at the latest ones, then night falls,
+the fireflies come out, and they write a message in the sky.
 
-- The camera spirals down from the sky into a valley of flowers.
-- Golden hour turns into sunset, then a blue night with stars and a rising moon.
-- 950 real flowers (rose, peony, tulip, ranunculus, marigold, lotus, lavender, mogra) each turn into a **glowing night twin**.
-- 200,000 blades of grass grow in tufts.
-- At the end the **fireflies fly in and write "for you"** in the air, with little glowing hearts.
-
-Made by **[@arpita_techai](https://instagram.com/arpita_techai)**
+Built on **Her Garden** by [@arpita_techai](https://instagram.com/arpita_techai)
+([original code](https://github.com/Argupta99/creative-code-reels/tree/main/her-garden)).
+The garden, flowers, sky, fireflies and the reel are hers; the memory flowers, timeline, photo view,
+day-to-night walk and finale on the walk were added on top.
 
 ## Run it (VS Code)
+
 You need **Node.js 18+** (https://nodejs.org).
 
 ```bash
@@ -19,43 +21,63 @@ npm install
 npm run dev
 ```
 
-Then open one of these in Chrome:
+Then open **http://localhost:5173/** in Chrome. That is the walkable garden with your memories.
+
+The creator's original links still work too:
 
 | Link | What you see |
 |---|---|
-| http://localhost:5173/?reel&code | the reel exactly as posted: garden on top, code typing below |
-| http://localhost:5173/?reel | the reel full screen, no code editor |
-| http://localhost:5173/ | the interactive garden: scroll to walk, click a flower |
+| http://localhost:5173/ | **your garden**: scroll to walk through the memories |
+| http://localhost:5173/?reel&code | the creator's 20-second reel, with code typing underneath |
+| http://localhost:5173/?reel | the reel full screen |
 
-The reel plays by itself and loops every 20 seconds.
-Add `&q=medium` or `&q=low` to the link if your laptop is slow, for example `http://localhost:5173/?reel&code&q=medium`.
+Add `?q=medium` or `?q=low` if the computer is slow (phones get `medium` automatically).
 
-## Make it yours ✏️
-| What to change | Where |
-|---|---|
-| The words the fireflies write | `src/night/FireflyHearts.jsx`, `text = 'for you'` (try her name!) |
-| The POV text at the start | `src/night/Reel.jsx`, `ReelOverlay` |
-| Day/night timing, colours | `src/night/tod.js` (`todAt`) |
-| The camera move (spiral, orbits) | `src/night/Reel.jsx`, `camPose` |
-| The code that types under the video | `src/night/CodeEditor.jsx`, `SNIPS` |
-| The flowers | `public/night/daynight-atlas.png` (each flower: day image + night twin) |
+## Make it yours
 
-## Export it as an MP4 (optional)
-Keep `npm run dev` running, then in a second terminal:
-```bash
-pip install playwright imageio-ffmpeg
-playwright install chromium
-python render.py
-```
-You get `her_garden_reel.mp4` (1080×1920, 30 fps).
+Everything personal lives in one file: **`src/memories.js`**.
+
+1. Put your photos in `public/memories/` as JPG, PNG or WebP. iPhone photos are often HEIC, which
+   browsers can't show: export or share them as JPG first. About 1600 px on the long side is plenty.
+2. In `src/memories.js`, add one entry per memory, **oldest first**:
+   ```js
+   { date: 'March 2021', title: 'The day we met', text: 'A line or two about it.', photo: 'memories/01.jpg' },
+   ```
+   Any number of memories works; they spread out evenly along the path.
+3. Set `forName` (her name), the title, the words the fireflies write (`finaleWords`) and the closing line.
+4. Optional:
+   - `color: 'lavender'` on a memory picks its petals: pink, peach, coral, lavender, cream, rose or gold.
+   - `focus: [0.5, 0.25]` chooses which part of the photo shows in the round flower (0 to 1 across and down).
+   - `music: 'music/our-song.mp3'` in `GARDEN` plays your song when the sound button is pressed
+     (put the file in `public/music/`).
+
+The photos in `public/memories/` now are placeholders labelled "your photo here". Replace them.
+
+## Controls
+
+| | Computer | Phone |
+|---|---|---|
+| Walk | scroll, or arrow keys / space to jump memory to memory | swipe up and down, or the Next memory button |
+| Look around | drag | swipe sideways |
+| See a photo | click the memory flower or "See the photo" | tap the flower or "See the photo" |
+| Jump to a memory | the dots on the right | the dots on the right |
+
+Handy while editing: `?p=0.5` starts halfway along the path (0 is the start, 1 is the end).
+
+## Sharing it with her
+
+`npm run build` makes a `dist/` folder: a finished website that works from any folder or web host.
+
+**Privacy:** the GitHub repository this lives in is **public**, and its GitHub Pages site publishes
+whatever is on `main`. Photos committed to this repo can be seen by anyone, even on a branch. If the
+photos are private, keep them out of git (add `public/memories/` to `.gitignore`) and share the built
+`dist/` folder privately instead, or move the project to a private repository.
 
 ## Files
-- `src/night/`: the reel
-  - `Reel.jsx`: camera, timeline and titles
-  - `tod.js`: time of day
-  - `DayNightFlowers.jsx`: the day flowers and their night twins
-  - `RealGrass.jsx`: the grass
-  - `FireflyHearts.jsx`: the fireflies, hearts and "for you"
-  - `NightGrade.jsx`: the moonlight colour grade
-  - `CodeEditor.jsx`: the typing code
-- `src/world/`, `src/garden/`: the valley (terrain, sky, sprites, photo flowers)
+
+- `src/memories.js`: your memories and words (the file you edit)
+- `src/memory/`: the memory flowers, their layout on the path, photo loading, day-to-night, the finale
+- `src/camera/CameraDirector.jsx`: walking, swiping, turning to each memory
+- `src/ui/Overlay.jsx`, `src/styles.css`: title, captions, timeline, photo view
+- `src/night/`: the creator's reel (camera, time of day, night flowers, fireflies, code editor)
+- `src/world/`, `src/garden/`, `src/flowers/`: the creator's valley (terrain, sky, flowers)

@@ -35,8 +35,66 @@ canvas { display: block; touch-action: none; }
 .dot { position: absolute; left: 50%; top: 6px; width: 4px; height: 7px; margin-left: -2px; border-radius: 2px; background: #fff; animation: wheel 2s ease-in-out infinite; }
 @keyframes wheel { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
 
-.journey { position: absolute; right: clamp(14px, 2vw, 26px); top: 50%; height: 120px; width: 2px; margin-top: -60px; background: rgba(255, 255, 255, 0.3); border-radius: 2px; overflow: hidden; }
-.journey span { display: block; width: 100%; height: 100%; background: #fff; transform-origin: top; }
+/* ---------- the opening title ---------- */
+.intro { position: absolute; left: 0; right: 0; top: 30%; text-align: center; padding: 0 24px; opacity: 0; transform: translateY(-8px); transition: opacity 1.6s ease, transform 1.6s ease; }
+.intro.on { opacity: 1; transform: none; transition-delay: 0.6s; }
+.intro::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(900px, 120vw); height: 340px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(60, 28, 12, 0.4), rgba(60, 28, 12, 0.16) 55%, transparent); pointer-events: none; }
+.intro .for, .intro p { color: #fff; }
+.intro { text-shadow: 0 1px 3px rgba(40, 15, 5, 0.55), 0 0 24px rgba(40, 15, 5, 0.45); }
+.intro .for { font: 600 12px/1 var(--sans); letter-spacing: 0.32em; text-transform: uppercase; color: var(--soft); }
+.intro h1 { margin: 14px 0 6px; font: 500 italic clamp(46px, 8vw, 92px)/1 var(--serif); letter-spacing: 0.005em; }
+.intro p { margin: 0; font: 500 italic clamp(18px, 2.4vw, 24px)/1.3 var(--serif); color: var(--soft); }
+
+/* ---------- the timeline of memories (right edge) ---------- */
+.timeline { position: absolute; right: clamp(14px, 2vw, 26px); top: 50%; height: min(52vh, 420px); width: 22px; transform: translateY(-50%); opacity: 0; transition: opacity 1s ease; }
+.timeline.on { opacity: 1; }
+.timeline .rail { position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, 0.3); border-radius: 2px; overflow: hidden; }
+.timeline .rail span { display: block; width: 100%; height: 100%; background: #fff; transform-origin: top; transition: transform 0.3s linear; }
+.stop { pointer-events: auto; position: absolute; left: 0; width: 22px; height: 22px; margin-top: -11px; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; font: 600 11px/22px var(--sans); }
+.stop::before { content: ''; position: absolute; left: 6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.85); background: rgba(255, 255, 255, 0.15); box-sizing: border-box; transition: transform 0.3s, background 0.3s; }
+.stop.past::before { background: #fff; }
+.stop.here::before { transform: scale(1.5); background: #ffd6a0; border-color: #fff; box-shadow: 0 0 12px rgba(255, 214, 160, 0.9); }
+.stop.end::before { display: none; }
+.stop.end { text-shadow: var(--shadow); font-size: 13px; }
+.stop.end.here { color: #ffb8c8; }
+.stop .label { position: absolute; right: 30px; top: 0; white-space: nowrap; font: 600 12px/22px var(--sans); color: #fff; opacity: 0; transform: translateX(6px); transition: opacity 0.25s, transform 0.25s; pointer-events: none; }
+.stop:hover .label, .stop:focus-visible .label, .stop.here .label { opacity: 1; transform: none; }
+.stop:focus-visible { outline: 2px solid #fff; outline-offset: 0; border-radius: 50%; }
+
+/* ---------- the dock: the memory you are at, and the way on ---------- */
+.dock { position: absolute; left: clamp(16px, 3vw, 36px); bottom: clamp(16px, 4vh, 36px); width: min(420px, calc(100% - 32px)); display: flex; flex-direction: column; align-items: flex-start; gap: 12px; opacity: 0; transition: opacity 0.8s ease; }
+.dock.on { opacity: 1; }
+.dock::before { content: ''; position: absolute; z-index: -1; left: -120px; right: -160px; top: -90px; bottom: -80px; background: radial-gradient(closest-side, rgba(28, 20, 14, 0.42), rgba(28, 20, 14, 0.18) 60%, transparent); pointer-events: none; }
+.dock:not(.on) * { pointer-events: none !important; }
+.card { display: grid; justify-items: start; opacity: 0; transform: translateY(10px); transition: opacity 0.6s ease, transform 0.6s ease; max-height: 0; overflow: hidden; }
+.card.on { opacity: 1; transform: none; max-height: 60vh; transition-delay: 0.25s; }
+.card, .lightbox figcaption { text-shadow: var(--shadow); }
+.kicker { display: flex; gap: 12px; align-items: baseline; font: 600 12px/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; }
+.kicker span { color: var(--soft); letter-spacing: 0.1em; font-weight: 400; }
+.card h2, .lightbox h2 { margin: 8px 0 4px; font: 500 italic clamp(30px, 4vw, 40px)/1.05 var(--serif); }
+.card p, .lightbox p { margin: 0 0 12px; font-size: 15px; line-height: 1.5; color: var(--soft); max-width: 38ch; }
+.card .pill { justify-self: start; width: auto; padding: 0 16px; }
+.finale { display: none; }
+.finale.on { display: block; animation: rise 1.4s ease 2.2s both; }
+.finale p { margin: 0 0 12px; font: 500 italic clamp(22px, 3vw, 30px)/1.2 var(--serif); text-shadow: var(--shadow); }
+.finale .pill { width: auto; padding: 0 16px; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.steps { display: flex; gap: 8px; }
+.steps .pill:last-child { padding: 0 10px 0 16px; gap: 4px; }
+.pill:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- a memory's photo, full screen ---------- */
+.lightbox { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: clamp(56px, 8vh, 80px) clamp(16px, 7vw, 96px); background: rgba(16, 12, 10, 0.72); backdrop-filter: blur(14px) saturate(1.1); -webkit-backdrop-filter: blur(14px) saturate(1.1); opacity: 0; visibility: hidden; transition: opacity 0.5s ease, visibility 0s linear 0.5s; pointer-events: auto; }
+.lightbox.on { opacity: 1; visibility: visible; transition: opacity 0.5s ease; }
+.lightbox figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 100%; max-height: 100%; }
+.lightbox img { display: block; max-width: 100%; max-height: calc(100vh - 300px); min-height: 0; object-fit: contain; border-radius: 6px; box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5); border: 6px solid #fffaf2; background: #fffaf2; }
+.lightbox figcaption { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.lightbox figcaption .kicker { justify-content: center; }
+.lightbox .close { position: absolute; top: clamp(12px, 2.4vw, 24px); right: clamp(12px, 2.4vw, 24px); }
+.lightbox .side { position: absolute; top: 50%; margin-top: -22px; }
+.lightbox .prev { left: clamp(8px, 2vw, 24px); }
+.lightbox .next { right: clamp(8px, 2vw, 24px); }
+.pill svg path, .pill svg rect { stroke-width: 1.8; }
 
 .focus-card { position: absolute; left: clamp(16px, 3vw, 36px); bottom: clamp(16px, 4vh, 40px); display: flex; flex-direction: column; gap: 2px; align-items: flex-start; opacity: 0; transform: translateY(8px); transition: opacity 0.8s ease 0.6s, transform 0.8s ease 0.6s; }
 .focus-card.on { opacity: 1; transform: none; }
@@ -44,10 +102,18 @@ canvas { display: block; touch-action: none; }
 .focus-card em { font-style: italic; color: var(--soft); margin-bottom: 12px; }
 
 @media (max-width: 600px) {
-  .pill span { display: none; }
-  .pill:not(.icon) { width: 44px; padding: 0; justify-content: center; }
-  .focus-card .pill span { display: inline; }
-  .focus-card .pill { width: auto; padding: 0 16px; }
-  .journey { display: none; }
+  .bar .pill span { display: none; }
+  .bar .pill:not(.icon) { width: 44px; padding: 0; justify-content: center; }
+  .dock { left: 16px; right: 16px; width: auto; bottom: 18px; }
+  .card h2 { font-size: 28px; }
+  .card p { font-size: 14px; margin-bottom: 10px; }
+  .steps { width: 100%; }
+  .steps .pill:last-child { flex: 1; justify-content: center; }
+  .timeline { right: 6px; height: min(40vh, 320px); top: 42%; }
+  .stop .label { display: none; }
+  .lightbox { padding: 64px 12px 24px; }
+  .lightbox img { max-height: calc(100vh - 290px); border-width: 4px; }
+  .lightbox .side { top: auto; bottom: 18px; margin: 0; }
+  .lightbox figure { margin-bottom: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }

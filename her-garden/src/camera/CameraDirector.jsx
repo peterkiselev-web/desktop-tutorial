@@ -6,28 +6,42 @@ import { PATH, heightAt } from '../world/terrain'
 import { useValley, live } from '../store'
 import { windUniforms } from '../shaders/wind'
 import { SPECIES } from '../flowers/geometry'
+import { SPOTS, WINDOW, P_FINALE, nearestSpot, memoryAt } from '../memory/layout'
+import { cam, nextMemory, prevMemory, openPhoto } from '../memory/nav'
 
 const damp = THREE.MathUtils.damp
+const BASE_FOV = 55
 
 /**
  * Cinematic camera:
  *  - intro: a wide view over the garden glides down to flower-head height
- *  - scroll / arrow keys / touch: wander deeper into the garden
+ *  - scroll / swipe / arrow keys: walk along the path through the memories, oldest first
+ *  - near a memory flower the view turns to face it and the walk settles on it
  *  - the view leans gently toward the cursor
  *  - drag: look around   - mouse move: flowers bend away from the cursor
- *  - click a flower: fly in to explore it; click empty space, scroll, Esc or the button to return
- *  - idle: a very slow drift
+ *  - click a memory flower: open its photo; click another flower: fly in to explore it
+ *  - at the end of the path: look up to the sky where the fireflies write
  */
 export default function CameraDirector() {
-  const { camera, gl, size } = useThree()
+  const { camera, gl } = useThree()
   const focus = useValley((s) => s.focus)
   const s = useMemo(() => ({
-    p: 0, pT: 0, intro: 0, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, f: 0,
-    lastInput: 0, drag: null, moved: 0, pointerT: 0, cx: 0, cy: 0, cxS: 0, cyS: 0,
+    p: 0, pT: 0, intro: 0, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, f: 0, mem: 0, fin: 0,
+    lastInput: -10, drag: null, moved: 0, pointerT: 0, cx: 0, cy: 0, cxS: 0, cyS: 0,
     pos: new THREE.Vector3(), look: new THREE.Vector3(), focusPos: new THREE.Vector3(), focusLook: new THREE.Vector3(),
   }), [])
-  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), q: new THREE.Vector3() }), [])
+  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), ray: new THREE.Raycaster(), ndc: new THREE.Vector2(), q: new THREE.Vector3() }), [])
   const fTween = useRef()
+
+  // the buttons, timeline dots and keys move the walk through here
+  useEffect(() => {
+    cam.go = (p) => {
+      s.pT = THREE.MathUtils.clamp(p, 0, 1)
+      s.lastInput = live.time
+      if (useValley.getState().focus) useValley.getState().set({ focus: null })
+    }
+    cam.target = () => s.pT
+  }, [])
 
   // intro flight
   useEffect(() => {
@@ -54,10 +68,11 @@ export default function CameraDirector() {
   // input
   useEffect(() => {
     const el = gl.domElement
-    const leaveFocus = () => useValley.getState().focus && useValley.getState().set({ focus: null })
+    const st = () => useValley.getState()
+    const leaveFocus = () => st().focus && st().set({ focus: null })
     const onWheel = (e) => {
       e.preventDefault()
-      if (s.intro < 0.98) return
+      if (s.intro < 0.98 || st().lightbox !== null) return
       leaveFocus()
       s.pT = THREE.MathUtils.clamp(s.pT + e.deltaY * 0.00014, 0, 1)
       s.lastInput = live.time
@@ -82,7 +97,7 @@ export default function CameraDirector() {
       return null
     }
     const onDown = (e) => {
-      s.drag = { x: e.clientX, y: e.clientY, yaw: s.yawT, pitch: s.pitchT }
+      s.drag = { x: e.clientX, y: e.clientY, yaw: s.yawT, pitch: s.pitchT, p: s.pT, touch: e.pointerType === 'touch', axis: null }
       s.moved = 0
       el.setPointerCapture?.(e.pointerId)
     }
@@ -90,9 +105,18 @@ export default function CameraDirector() {
       if (s.drag) {
         const dx = e.clientX - s.drag.x, dy = e.clientY - s.drag.y
         s.moved = Math.max(s.moved, Math.hypot(dx, dy))
+        s.lastInput = live.time
+        if (s.drag.touch) {
+          // phones: swipe up to walk forward, swipe sideways to look around
+          if (!s.drag.axis && s.moved > 10) s.drag.axis = Math.abs(dy) > Math.abs(dx) ? 'walk' : 'look'
+          if (s.drag.axis === 'walk' && s.intro >= 0.98 && st().lightbox === null) {
+            leaveFocus()
+            s.pT = THREE.MathUtils.clamp(s.drag.p - dy * 0.00045, 0, 1)
+          } else if (s.drag.axis === 'look') s.yawT = s.drag.yaw - dx * 0.005
+          return
+        }
         s.yawT = s.drag.yaw - dx * 0.004
         s.pitchT = THREE.MathUtils.clamp(s.drag.pitch - dy * 0.003, -0.5, 0.45)
-        s.lastInput = live.time
         el.style.cursor = 'grabbing'
         return
       }
@@ -104,32 +128,39 @@ export default function CameraDirector() {
         windUniforms.uPointer.value.copy(hit)
         s.pointerT = live.time
       }
-      el.style.cursor = nearestFlower(pointerToRay(e)) ? 'pointer' : 'grab'
+      el.style.cursor = nearestMemory(pointerToRay(e)) || nearestFlower(pointerToRay(e)) ? 'pointer' : 'grab'
     }
     const onUp = (e) => {
-      const wasClick = s.drag && s.moved < 6
+      const wasClick = s.drag && s.moved < 8
+      if (s.drag?.touch) s.yawT = 0   // let the view swing back to the path after a sideways look
       s.drag = null
       el.style.cursor = 'grab'
       if (!wasClick || s.intro < 0.98) return
+      const m = nearestMemory(pointerToRay(e))
+      if (m) return openPhoto(m.i)
       const h = nearestFlower(pointerToRay(e))
       if (h) {
         const sp = SPECIES[h.type]
-        useValley.getState().set({ focus: { name: sp.name, latin: sp.latin, position: { x: h.x, y: h.y, z: h.z }, id: Math.random() } })
+        st().set({ focus: { name: sp.name, latin: sp.latin, position: { x: h.x, y: h.y, z: h.z }, id: Math.random() } })
       } else leaveFocus()
     }
     const onKey = (e) => {
-      if (e.key === 'Escape') leaveFocus()
+      if (e.key === 'Escape') { if (st().lightbox !== null) st().set({ lightbox: null }); else leaveFocus() }
       if (s.intro < 0.98) return
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown') { s.pT = Math.min(1, s.pT + 0.04); leaveFocus() }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') { s.pT = Math.max(0, s.pT - 0.04); leaveFocus() }
-      s.lastInput = live.time
+      if (e.key === ' ' && e.target instanceof Element && e.target.closest('button, a, input, textarea')) return // space presses that button instead
+      if (['ArrowDown', 'ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); nextMemory() }
+      if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prevMemory() }
     }
-    let touchY = null
-    const onTouchStart = (e) => { touchY = e.touches[0].clientY }
-    const onTouchMove = (e) => {
-      if (touchY === null || e.touches.length !== 2) return
-      s.pT = THREE.MathUtils.clamp(s.pT + (touchY - e.touches[0].clientY) * 0.0009, 0, 1)
-      touchY = e.touches[0].clientY
+    const nearestMemory = (ray) => {
+      let best = null, bd = 1e9
+      for (const m of SPOTS) {
+        tmp.b.set(m.top.x - camera.position.x, m.top.y - camera.position.y, m.top.z - camera.position.z)
+        const along = tmp.b.dot(ray.direction)
+        if (along < 0.3 || along > 30) continue
+        const perp = Math.sqrt(Math.max(0, tmp.b.lengthSq() - along * along))
+        if (perp < 0.3 && along < bd) { bd = along; best = m }
+      }
+      return best
     }
     const nearestFlower = (ray) => {
       let best = null, bd = 1e9
@@ -148,30 +179,31 @@ export default function CameraDirector() {
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
-    el.addEventListener('touchstart', onTouchStart, { passive: true })
-    el.addEventListener('touchmove', onTouchMove, { passive: true })
     window.addEventListener('keydown', onKey)
     return () => {
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
-      el.removeEventListener('touchstart', onTouchStart)
-      el.removeEventListener('touchmove', onTouchMove)
       window.removeEventListener('keydown', onKey)
     }
   }, [camera, gl])
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), t = live.time
-    // idle: let the look relax back and drift very slowly forward and around
+    // idle: let the look relax back with a very slow drift (no walking on its own: she sets the pace)
     const idle = t - s.lastInput
     if (!s.drag && idle > 5) {
-      s.yawT = damp(s.yawT, Math.sin(t * 0.05) * 0.35, 0.4, dt)
-      s.pitchT = damp(s.pitchT, -0.04 + Math.sin(t * 0.07) * 0.03, 0.4, dt)
-      if (s.intro >= 1 && !useValley.getState().focus) s.pT = Math.min(1, s.pT + dt * 0.0016)
+      s.yawT = damp(s.yawT, Math.sin(t * 0.05) * 0.12, 0.4, dt)
+      s.pitchT = damp(s.pitchT, Math.sin(t * 0.07) * 0.02, 0.4, dt)
+    }
+    // once the scrolling stops close to a memory, settle on it
+    if (!s.drag && idle > 0.45 && s.intro >= 1) {
+      const m = nearestSpot(s.pT)
+      if (m && Math.abs(s.pT - m.p) < WINDOW * 0.9) s.pT = damp(s.pT, m.p, 3, dt)
     }
     s.p = damp(s.p, s.pT, 1.6, dt)
+    live.progress = s.p
     // the view follows the cursor slightly, on top of any drag-look
     s.cxS = damp(s.cxS, s.cx, 2, dt)
     s.cyS = damp(s.cyS, s.cy, 2, dt)
@@ -185,10 +217,31 @@ export default function CameraDirector() {
     a.y = heightAt(a.x, a.z) + 0.88 + Math.sin(t * 0.6) * 0.025 // flower-head height
     const ahead = PATH.getPointAt(Math.min(p + 0.035, 1), tmp.b)
     const dir = ahead.sub(a).setY(0).normalize()
-    // drag-look: turn the forward direction
+
+    // near a memory the view turns to its flower: strongest at the memory, easing off either side
+    const m = nearestSpot(s.p) ?? { p: -10, top: a }   // no memories at all: weight below is 0
+    const dm = s.p - m.p
+    const wMem = THREE.MathUtils.smoothstep(dm, -WINDOW * 1.6, -WINDOW * 0.35) * (1 - THREE.MathUtils.smoothstep(dm, WINDOW * 0.35, WINDOW * 1.3))
+    s.mem = damp(s.mem, wMem * (1 - s.f), 4, dt)
+    const portrait = camera.aspect < 0.9
+    const toMem = tmp.c.set(m.top.x - a.x, m.top.y - (portrait ? 0.13 : 0.05) - a.y, m.top.z - a.z) // aim a little low so the bloom sits above the caption
+    const memDist = toMem.length()
+    toMem.normalize()
+    const fwd = tmp.d.set(dir.x, -0.04, dir.z).normalize().lerp(toMem, s.mem).normalize()
+
+    // at the end of the path the view lifts toward the sky where the fireflies write
+    s.fin = damp(s.fin, s.p > P_FINALE - 0.01 ? 1 : 0, 1.2, dt)
+
+    // drag-look and cursor lean turn the view
     const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw)
-    const fx = dir.x * cy - dir.z * sy, fz = dir.x * sy + dir.z * cy
-    const lookPath = tmp.q.set(a.x + fx * 6, a.y - 0.24 + Math.tan(s.pitch) * 6, a.z + fz * 6)
+    const fx = fwd.x * cy - fwd.z * sy, fz = fwd.x * sy + fwd.z * cy, fl = Math.hypot(fwd.x, fwd.z) || 1
+    const lookPath = tmp.q.set(a.x + (fx / fl) * 6, a.y + (fwd.y / fl) * 6 + Math.tan(s.pitch) * 6 + s.fin * 0.75, a.z + (fz / fl) * 6)
+
+    // zoom in on the memory flower so its photo reads well (wider on a phone held upright, so it fits)
+    const needH = Math.max(1.35, 1.0 / camera.aspect)
+    const memFov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(2 * Math.atan(needH / 2 / Math.max(memDist, 0.5))), 38, 66)
+    const fov = THREE.MathUtils.lerp(BASE_FOV, memFov, s.mem)
+    if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix() }
 
     // intro: a wide view across the garden, gliding forward and down into the flowers
     const e = s.intro
@@ -201,7 +254,13 @@ export default function CameraDirector() {
     }
     camera.position.copy(s.pos)
     camera.lookAt(s.look)
-    if (Math.abs(useValley.getState().scrolled - s.p) > 0.01) useValley.getState().set({ scrolled: s.p })
+
+    // tell the flowers and the page where we are
+    const cur = s.intro >= 0.98 ? memoryAt(s.p, 0.75) : -1
+    live.memory = cur
+    const v = useValley.getState()
+    const fin = s.p > P_FINALE
+    if (v.memory !== cur || v.finale !== fin || Math.abs(v.scrolled - s.p) > 0.01) v.set({ memory: cur, finale: fin, scrolled: s.p })
   })
   return null
 }
