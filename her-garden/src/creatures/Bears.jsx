@@ -5,6 +5,7 @@
 // through the flowers, and comes back for the next. Eaten carrots grow back.
 // The bears on the path (see BEARS) sit right in the way; when she walks up, the bear takes its carrot
 // in its mouth and waddles off to one side to finish it there.
+// `Bear` with `drive` is the bear who walks with the fox (Duos.jsx): no carrots, it goes where it is told.
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -74,23 +75,25 @@ function Blanket({ x, z, yaw }) {
 /** eaten down to `k` of its length (1 = whole), from the tip: the leafy end stays put */
 const nibble = (cone, k) => { if (cone) { cone.scale.y = 0.16 * k; cone.position.z = -0.08 + 0.08 * k } }
 
-function Bear({ seed, spot }) {
+export function Bear({ seed, spot, drive }) {
   const R = useMemo(() => rng(seed * 71 + 5), [seed])
   const coat = COATS[seed % COATS.length]
   const r = useRef({})
   const ref = (k) => (o) => (r.current[k] = o)
-  const carrots = useMemo(() => Array.from({ length: PILE }, (_, k) => {
+  const carrots = useMemo(() => drive ? [] : Array.from({ length: PILE }, (_, k) => {
     const a = (k / PILE) * Math.PI * 2 + 0.5 + R() * 0.8, d = 0.3 + R() * 0.1
     return { x: spot.x + Math.cos(a) * d, z: spot.z + Math.sin(a) * d, yaw: R() * Math.PI * 2, gone: k === 0, grow: 1, back: 0 }
-  }), [spot, R])
+  }), [spot, R, drive])
+  const at = drive ?? spot
   const st = useMemo(() => ({
-    x: spot.x, z: spot.z, yaw: spot.yaw, scale: 1.28 + R() * 0.14, state: 'eat', timer: 0, eat: 0.6 + R() * 0.4,
+    x: at.x, z: at.z, yaw: at.yaw, scale: 1.28 + R() * 0.14, state: 'eat', timer: 0, eat: 0.6 + R() * 0.4,
     holding: true, carry: false, fled: false, dirty: false, target: -1, after: '', run: false,
-    goal: new THREE.Vector2(), home: new THREE.Vector2(spot.x, spot.z), phase: R() * 6, speed: 0,
+    goal: new THREE.Vector2(), home: new THREE.Vector2(at.x, at.z), phase: R() * 6, speed: 0,
     sit: 1, sitT: 1, arm: -0.77, armT: -0.77, lean: 0, leanT: 0, headYaw: 0, headYawT: 0, headPitch: 0, headPitchT: 0, ear: 0, earT: 0,
-  }), [spot, R])
+  }), [at, R])
 
   const reset = () => {
+    if (drive) return
     Object.assign(st, { x: spot.x, z: spot.z, yaw: spot.yaw, state: 'eat', eat: 0.55 + R() * 0.45, holding: true, carry: false, fled: false, run: false, speed: 0, sit: 1, sitT: 1 })
     st.home.set(spot.x, spot.z)
     carrots.forEach((c, k) => { c.gone = k === 0; c.grow = 1; c.back = 0 })
@@ -128,7 +131,7 @@ function Bear({ seed, spot }) {
     const d2 = (camera.position.x - st.x) ** 2 + (camera.position.z - st.z) ** 2
     const vis = d2 < FAR * FAR
     o.root.visible = vis
-    o.pile.visible = vis
+    if (o.pile) o.pile.visible = vis
     // out of sight, the picnic is set again: the bear back in its place with a carrot, the pile full
     if (!vis) { if (st.dirty) { reset(); st.dirty = false } return }
     st.dirty = true
@@ -136,8 +139,15 @@ function Bear({ seed, spot }) {
     st.timer -= dt
     let moving = 0, munch = 0
 
+    if (drive) {
+      // walking with a fox (see Duos): it goes where the pair takes it, paws on its tummy when they sit
+      st.x = drive.x; st.z = drive.z; st.yaw = drive.yaw; st.speed = drive.speed
+      st.sitT = drive.sit; st.armT = 0.45; st.leanT = 0; st.headYawT = drive.headYaw; st.headPitchT = drive.headPitch
+      st.holding = false
+      moving = st.speed > 0.04 ? 1 : 0
+    }
     // she's close: the bear on the path takes a carrot in its mouth and waddles aside to eat it
-    if (spot.path && !st.fled && d2 < 2.9 * 2.9) {
+    else if (spot.path && !st.fled && d2 < 2.9 * 2.9) {
       st.fled = true
       if (!st.holding) {
         const k = carrots.findIndex((c) => !c.gone)
@@ -148,7 +158,7 @@ function Bear({ seed, spot }) {
       goTo(spot.aside.x, spot.aside.z, 'eat', true)
     }
 
-    if (st.state === 'eat') {
+    if (drive) { /* driven above */ } else if (st.state === 'eat') {
       st.sitT = 1; st.armT = -0.77; st.carry = false; st.leanT = 0; st.headPitchT = 0.05
       st.headYawT *= 0.95
       munch = 1
@@ -190,7 +200,7 @@ function Bear({ seed, spot }) {
         else { st.state = 'stand'; st.timer = 1 + R() * 2.5 }
       }
     }
-    if (!moving) st.speed = Math.max(0, st.speed - dt * 2)
+    if (!moving && !drive) st.speed = Math.max(0, st.speed - dt * 2)
 
     // eaten carrots grow back, popping up out of the ground, when the bear isn't standing on them
     for (const c of carrots) {
@@ -308,12 +318,12 @@ function Bear({ seed, spot }) {
         </group>
       </group>
       {/* the picnic: a blanket with carrots on it */}
-      <group ref={ref('pile')}>
+      {!drive && <group ref={ref('pile')}>
         <Blanket x={spot.x} z={spot.z} yaw={spot.yaw} />
         {carrots.map((c, k) => (
           <group key={k} ref={ref(`c${k}`)} rotation={[0, c.yaw, 0]}><Carrot /></group>
         ))}
-      </group>
+      </group>}
     </>
   )
 }

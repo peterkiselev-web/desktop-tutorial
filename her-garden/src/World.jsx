@@ -10,6 +10,7 @@ import Rabbits from './creatures/Rabbits'
 import Foxes from './creatures/Foxes'
 import Hamsters from './creatures/Hamsters'
 import Bears from './creatures/Bears'
+import Duos from './creatures/Duos'
 import CameraDirector from './camera/CameraDirector'
 import { windUniforms } from './shaders/wind'
 import { live } from './store'
@@ -89,7 +90,7 @@ export default function World({ quality = 'high' }) {
       {/* hand-built 3D species are now a supporting cast; the photo library leads */}
       {!REEL && <Flowers density={q.flowers * 0.5} />}
       <PhotoFlowers quality={quality} />
-      {!REEL && <><Rabbits /><Foxes count={q.foxes} /><Hamsters count={q.hamsters} /><Bears /></>}
+      {!REEL && <><Rabbits /><Foxes count={q.foxes} /><Hamsters count={q.hamsters} /><Bears /><Duos /></>}
       {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
       <Pollen />
       <DriftingPetals />

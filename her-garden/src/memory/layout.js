@@ -140,9 +140,9 @@ export const STAGES = (() => {
   return out
 })()
 
-// who waits at each: a fox at the start, then hamsters, a bear, a fox, a bear, hamsters... and a pair
-// of hamsters among the "Coming up" flowers
-export const STAGE_ANIMAL = STAGES.map((_, k) => (COMING && k === STAGES.length - 1 ? 'hamsters' : ['fox', 'hamsters', 'bear', 'fox', 'bear', 'hamsters'][k % 6]))
+// who waits at each: a fox at the start, then hamsters, a bear, the fox and the bear together (a
+// "duo": her and him), a bear, hamsters... and the duo again among the "Coming up" flowers
+export const STAGE_ANIMAL = STAGES.map((_, k) => (COMING && k === STAGES.length - 1 ? 'duo' : ['fox', 'hamsters', 'bear', 'duo', 'bear', 'hamsters'][k % 6]))
 
 /** the bears' carrot picnics: one on the path at each bear's stage (with a place to one side, just
  *  across from the chapter's first memory flower, where it takes its carrot when she comes), and a couple
@@ -174,9 +174,46 @@ export function nearPicnic(x, z) {
     if ((x - b.x) ** 2 + (z - b.z) ** 2 < 0.72 * 0.72) return true
     if (b.aside && (x - b.aside.x) ** 2 + (z - b.aside.z) ** 2 < 0.5 * 0.5) return true
   }
+  for (const d of DUOS) if (d.aside && (x - d.aside.x) ** 2 + (z - d.aside.z) ** 2 < 0.6 * 0.6) return true   // where the fox and the bear sit down
   return false
 }
-const CLEAR = BEARS.flatMap((b) => [...(b.path ? [] : [{ x: b.x, z: b.z, r: 1.0 }]), ...(b.aside ? [{ x: b.aside.x, z: b.aside.z, r: 0.85 }] : [])])
+/** the fox and the bear, who go about together (her and him). `lead`: they sit on the path facing her
+ *  as she comes; when she walks up they stroll on ahead of her side by side, stop a few steps on and
+ *  turn round to wait for her, and so on down the path, until at the last stop they sit down together
+ *  in the flowers (at a chapter: off the path; among the "Coming up" flowers: beside the last one,
+ *  the day being counted toward). `wander`: up and down and across
+ *  the path early in the walk. */
+export const DUOS = (() => {
+  const out = [], at = (p) => THREE.MathUtils.clamp(p, 0, 0.99)
+  const off = (p, lat) => { const a = PATH.getPointAt(at(p)), t = PATH.getTangentAt(at(p)); return { x: a.x - t.z * lat, z: a.z + t.x * lat } }
+  const back = (p) => { const t = PATH.getTangentAt(at(p)); return Math.atan2(-t.x, -t.z) }      // facing back down the path, at her
+  STAGES.forEach((p, k) => {
+    if (STAGE_ANIMAL[k] !== 'duo') return
+    const a = PATH.getPointAt(at(p)), stops = []
+    if (COMING && k === STAGES.length - 1) {
+      const gold = COMING.flowers[COMING.flowers.length - 1], gs = (COMING.flowers.length - 1) % 2 === 0 ? 1 : -1
+      for (let q = p + 2.4 / LEN; q < gold.p - 1.6 / LEN; q += 2.4 / LEN) stops.push({ ...off(q, 0), face: back(q) })
+      const end = off(gold.p + 0.5 / LEN, gs * 1.3)
+      stops.push({ ...end, face: Math.atan2(gold.x - end.x, gold.z - end.z) })
+    } else {
+      // on the right half of the path (the captions are on the left), then off it to the right
+      for (const m of [1.4, 3.9, 6.4]) stops.push({ ...off(p + m / LEN, 0.35), face: back(p + m / LEN) })
+      const end = off(p + 8.6 / LEN, 1.7), look = PATH.getPointAt(at(p + 7.4 / LEN))
+      stops.push({ ...end, face: Math.atan2(look.x - end.x, look.z - end.z) })
+    }
+    const end = stops[stops.length - 1]
+    out.push({ type: 'lead', x: a.x, z: a.z, yaw: back(p), t: p, stops, aside: { x: end.x, z: end.z } })
+  })
+  // early on, "getting closer": out walking together, a little way past one of the memory flowers
+  const i = Math.min(N - 1, Math.floor(N * 0.17) + 1)
+  if (i >= 1) {
+    const p = at(SPOTS[i].p + 1.8 / LEN), a = PATH.getPointAt(p)
+    out.push({ type: 'wander', x: a.x, z: a.z, yaw: back(p), t: p })
+  }
+  return out
+})()
+
+const CLEAR = [...DUOS.filter((d) => d.aside).map((d) => ({ x: d.aside.x, z: d.aside.z, r: 1.0 })), ...BEARS.flatMap((b) => [...(b.path ? [] : [{ x: b.x, z: b.z, r: 1.0 }]), ...(b.aside ? [{ x: b.aside.x, z: b.aside.z, r: 0.85 }] : [])])]
 
 /** how visible the "Coming up" card is at path position p: from just past the last memory to halfway down the row */
 export function comingAt(p) {

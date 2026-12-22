@@ -11,13 +11,17 @@ in the sky. Keep scrolling and the view rises at first light over the whole fiel
 flowers: the weeks still to fill.
 
 Animals live in the flowers along the way: the creator's rabbits, and foxes that trot, sit and pounce, hamsters that
-wash their faces and stuff their cheeks, and teddy bears having carrot picnics on gingham blankets.
+wash their faces and stuff their cheeks, and teddy bears having carrot picnics on gingham blankets. A fox and a bear
+also go about together as a couple: they sit side by side on the path where a chapter starts and again among the
+"Coming up" flowers, turning to each other now and then with a little heart floating up, and as she walks on they
+stroll ahead of her, stopping to wait for her, before sitting down together in the flowers. Another pair wanders
+about early in the walk.
 Where a chapter begins, one of them waits on the path and scampers (or waddles) off as you walk up.
 
 Built on **Her Garden** by [@arpita_techai](https://instagram.com/arpita_techai)
 ([original code](https://github.com/Argupta99/creative-code-reels/tree/main/her-garden)).
 The garden, flowers, sky, fireflies and the reel are hers; the memory flowers, timeline, photo view,
-chapters, music, day-to-night walk, finale, epilogue and the foxes, hamsters and bears were added on top.
+chapters, music, day-to-night walk, finale, epilogue and the foxes, hamsters, bears and fox-and-bear couples were added on top.
 
 ## Run it (VS Code)
 
@@ -140,8 +144,8 @@ in the Vercel project settings and deploy again; everyone then has to enter the 
   the finale, the lifetime numbers and the epilogue's field of empty flowers
 - `src/audio/`: the music player and the creator's garden sounds
 - `tools/compose.py`: writes `public/music/garden-theme.mp3` (needs Python with numpy, and ffmpeg)
-- `src/creatures/`: the rabbits, foxes, hamsters and bears (where they wait: `STAGES`, `BEARS` in
-  `src/memory/layout.js`)
+- `src/creatures/`: the rabbits, foxes, hamsters and bears, and `Duos.jsx`, the fox and the bear together (where
+  they wait: `STAGES`, `BEARS`, `DUOS` in `src/memory/layout.js`)
 - `src/camera/CameraDirector.jsx`: walking, swiping, turning to each memory
 - `src/ui/Overlay.jsx`, `src/styles.css`: title, captions, timeline, photo view
 - `src/night/`: the creator's reel (camera, time of day, night flowers, fireflies, code editor)

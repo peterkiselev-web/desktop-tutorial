@@ -2,6 +2,7 @@
 // nested pivots. Each one trots from place to place (diagonal legs together, tail out behind), stops
 // to look around or sniff, sits for a while, and now and then crouches and pounces nose-first into
 // the flowers the way foxes hunt mice.
+// `Fox` with `drive` is the fox who walks with the bear (Duos.jsx): it goes where it is told.
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -16,29 +17,34 @@ const COATS = [
   { fur: '#dc8b48', light: '#fff7ec', dark: '#3a2a22' },   // golden
   { fur: '#cc632a', light: '#fbefe2', dark: '#241812' },   // deep red
 ]
+const PETAL = new THREE.MeshStandardMaterial({ color: '#ff8fbf', roughness: 0.7 })
+const PISTIL = new THREE.MeshStandardMaterial({ color: '#ffd45a', roughness: 0.6 })
 const FAR = 34                           // beyond this (m) from the camera a fox is hidden and rests
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
 const ease = (k) => k * k * (3 - 2 * k)
 
-function Fox({ seed, t0, stage }) {
+export function Fox({ seed, t0, stage, drive }) {
   const R = useMemo(() => rng(seed * 53 + 11), [seed])
   const coat = COATS[seed % COATS.length]
   const r = useRef({})
   const ref = (k) => (o) => (r.current[k] = o)
   const st = useMemo(() => {
-    const at = stage ?? t0
+    const at = stage ?? t0 ?? 0.5
     const p = PATH.getPointAt(at), tan = PATH.getTangentAt(at)
     const side = stage !== undefined ? (R() - 0.5) * 0.1 : (seed % 2 ? 1 : -1) * (1.3 + R() * 2.2)
     const x = p.x - tan.z * side, z = p.z + tan.x * side
     // a fox on a stage sits in the middle of the path facing back the way she comes
     const spot = stage !== undefined ? { x, z, yaw: Math.atan2(-tan.x, -tan.z) + (R() - 0.5) * 0.4, side: tan } : null
-    return {
+    const o = {
       x, z, yaw: spot ? spot.yaw : R() * Math.PI * 2, state: spot ? 'stage' : 'stand', timer: 0.5 + R() * 3, t0: at, spot, run: false,
       goal: new THREE.Vector2(x, z), home: new THREE.Vector2(x, z), from: new THREE.Vector2(), to: new THREE.Vector2(),
       phase: R() * 6, speed: 0, gait: 0.5 + R() * 0.12, headYaw: 0, headYawT: 0, headPitch: 0, headPitchT: 0,
       sit: 0, sitT: 0, crouch: 0, lift: 0, pitch: 0, ear: 0, earT: 0, scale: spot ? 1.25 + R() * 0.12 : 1.05 + R() * 0.25,
     }
-  }, [seed, t0, R])
+    // walking with a bear (see Duos): it goes where the pair takes it
+    if (drive) Object.assign(o, { x: drive.x, z: drive.z, yaw: drive.yaw, scale: 1.32 })
+    return o
+  }, [seed, t0, R, drive])
 
   const pickGoal = () => {
     let gx, gz
@@ -68,7 +74,11 @@ function Fox({ seed, t0, stage }) {
     st.timer -= dt
     let moving = 0
 
-    if (st.state === 'stage') {
+    if (drive) {
+      st.x = drive.x; st.z = drive.z; st.yaw = drive.yaw; st.speed = drive.speed
+      st.sitT = drive.sit; st.headYawT = drive.headYaw; st.headPitchT = drive.headPitch
+      moving = st.speed > 0.04 ? 1 : 0
+    } else if (st.state === 'stage') {
       // sitting on the path, watching her come; when she gets close it bolts into the flowers
       st.sitT = 1; st.headPitchT = -0.05
       if (st.timer < 0) { st.headYawT = R() < 0.5 ? 0 : (R() - 0.5) * 1.3; st.timer = 1 + R() * 2 }
@@ -208,6 +218,15 @@ function Fox({ seed, t0, stage }) {
               <mesh geometry={SPHERE} material={M.glint} position={[s * 0.006, 0.01, 0.016]} scale={0.0065} />
             </group>
           ))}
+          {/* the fox who walks with the bear (her) wears a little flower by her ear */}
+          {drive && (
+            <group position={[0.08, 0.1, 0.05]} rotation={[-0.4, 0.5, -0.3]} scale={1.7}>
+              {[0, 1, 2, 3, 4].map((j) => (
+                <mesh key={j} geometry={SPHERE} material={PETAL} position={[Math.cos((j / 5) * Math.PI * 2) * 0.017, Math.sin((j / 5) * Math.PI * 2) * 0.017, 0]} scale={[0.013, 0.013, 0.006]} />
+              ))}
+              <mesh geometry={SPHERE} material={PISTIL} position={[0, 0, 0.004]} scale={0.009} />
+            </group>
+          )}
           {[[1, 'earL'], [-1, 'earR']].map(([s, k]) => (
             <group key={k} position={[s * 0.056, 0.11, 0.0]}>
               <group ref={ref(k)}>
