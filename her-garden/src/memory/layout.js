@@ -118,6 +118,53 @@ export function chapterAt(p) {
   return null
 }
 
+/** places on the path where an animal sits waiting as she walks up, on stretches where the view looks
+ *  ahead (not at a memory): the start, each chapter's gap, and the "Coming up" row. A few metres ahead
+ *  of the middle of each stretch, so it is in view while the chapter's title is in the sky. */
+export const STAGES = (() => {
+  const ahead = 3.0 / LEN, out = CHAPTERS.map((c) => (Math.max(c.from, 0) + c.to) / 2 + ahead)
+  if (COMING) out.push(COMING.stop + ahead * 1.1)
+  return out
+})()
+
+// who waits at each: a fox at the start, then hamsters, a bear, a fox, a bear, hamsters... and a pair
+// of hamsters among the "Coming up" flowers
+export const STAGE_ANIMAL = STAGES.map((_, k) => (COMING && k === STAGES.length - 1 ? 'hamsters' : ['fox', 'hamsters', 'bear', 'fox', 'bear', 'hamsters'][k % 6]))
+
+/** the bears' carrot picnics: one on the path at each bear's stage (with a place to one side, just
+ *  across from the chapter's first memory flower, where it takes its carrot when she comes), and a couple
+ *  a little way off the path among the memories. */
+export const BEARS = (() => {
+  const out = [], at = (p) => THREE.MathUtils.clamp(p, 0, 0.99)
+  STAGES.forEach((p, k) => {
+    if (STAGE_ANIMAL[k] !== 'bear') return
+    const a = PATH.getPointAt(at(p)), t = PATH.getTangentAt(at(p))
+    let near = SPOTS[0]
+    for (const s of SPOTS) if (Math.abs(s.p - p) < Math.abs(near.p - p)) near = s
+    // the side away from the chapter's first memory flower, so it never walks into her view of it
+    const side = near ? (near.i % 2 === 0 ? -1 : 1) : 1
+    const q = PATH.getPointAt(at(p + 0.6 / LEN)), tq = PATH.getTangentAt(at(p + 0.6 / LEN))
+    out.push({ x: a.x, z: a.z, yaw: Math.atan2(-t.x, -t.z), path: true, t: p, aside: { x: q.x - tq.z * side * 1.7, z: q.z + tq.x * side * 1.7 } })
+  })
+  ;[0.3, 0.66].forEach((f, j) => {
+    const i = Math.min(N - 2, Math.floor(N * f))
+    if (i < 0) return
+    const p = at((SPOTS[i].p + SPOTS[i + 1].p) / 2 + AHEAD), a = PATH.getPointAt(p), t = PATH.getTangentAt(p)
+    const side = j % 2 === 0 ? 1 : -1
+    out.push({ x: a.x - t.z * side * 2.0, z: a.z + t.x * side * 2.0, yaw: Math.atan2(t.z * side, -t.x * side), path: false, t: p })
+  })
+  return out
+})()
+/** true on a bear's picnic blanket (or where it sits to finish a carrot), where no grass grows */
+export function nearPicnic(x, z) {
+  for (const b of BEARS) {
+    if ((x - b.x) ** 2 + (z - b.z) ** 2 < 0.72 * 0.72) return true
+    if (b.aside && (x - b.aside.x) ** 2 + (z - b.aside.z) ** 2 < 0.5 * 0.5) return true
+  }
+  return false
+}
+const CLEAR = BEARS.flatMap((b) => [...(b.path ? [] : [{ x: b.x, z: b.z, r: 1.0 }]), ...(b.aside ? [{ x: b.aside.x, z: b.aside.z, r: 0.85 }] : [])])
+
 /** how visible the "Coming up" card is at path position p: from just past the last memory to halfway down the row */
 export function comingAt(p) {
   if (!COMING) return 0
@@ -138,8 +185,26 @@ export function nearestSpot(p) {
   return best
 }
 
-/** true if (x, z) is too close to a memory flower for other flowers to grow there */
+// a little clearing where each animal waits, and a slightly wider way leading up to it, so she can
+// see it over the flowers as she walks up
+const STAGE_WAY = STAGES.map((p) => {
+  const pts = []
+  for (let d = -4.2; d <= 0.61; d += 0.3) pts.push(PATH.getPointAt(THREE.MathUtils.clamp(p + d / LEN, 0, 1)))
+  return { at: PATH.getPointAt(THREE.MathUtils.clamp(p, 0, 1)), pts }
+})
+function nearStage(x, z) {
+  for (const c of CLEAR) if ((x - c.x) ** 2 + (z - c.z) ** 2 < c.r * c.r) return true
+  for (const w of STAGE_WAY) {
+    const d2 = (x - w.at.x) ** 2 + (z - w.at.z) ** 2
+    if (d2 > 25) continue
+    if (d2 < 0.8 * 0.8) return true
+    for (const q of w.pts) if ((x - q.x) ** 2 + (z - q.z) ** 2 < 0.45 * 0.45) return true
+  }
+  return false
+}
+
+/** true if (x, z) is too close to a memory flower (or where an animal waits) for other flowers to grow there */
 export function nearMemory(x, z, r = 0.5) {
   for (const s of SPOTS) if ((s.x - x) ** 2 + (s.z - z) ** 2 < r * r) return true
-  return false
+  return nearStage(x, z)
 }

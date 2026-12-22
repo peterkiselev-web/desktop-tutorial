@@ -7,6 +7,9 @@ import Flowers from './flowers/Flowers'
 import PhotoFlowers from './garden/PhotoFlowers'
 import Butterflies from './creatures/Butterflies'
 import Rabbits from './creatures/Rabbits'
+import Foxes from './creatures/Foxes'
+import Hamsters from './creatures/Hamsters'
+import Bears from './creatures/Bears'
 import CameraDirector from './camera/CameraDirector'
 import { windUniforms } from './shaders/wind'
 import { live } from './store'
@@ -28,9 +31,9 @@ import { GARDEN } from './memories'
 import * as THREE from 'three'
 
 const QUALITY = {
-  low: { flowers: 0.45, grass: 60000, sprites: 160000, leaves: 90000, butterflies: 14, shadows: 1024, dof: false },
-  medium: { flowers: 0.7, grass: 100000, sprites: 260000, leaves: 160000, butterflies: 18, shadows: 2048, dof: false },
-  high: { flowers: 1, grass: 140000, sprites: 380000, leaves: 240000, butterflies: 24, shadows: 2048, dof: true },
+  low: { flowers: 0.45, grass: 60000, sprites: 160000, leaves: 90000, butterflies: 14, foxes: 2, hamsters: 4, shadows: 1024, dof: false },
+  medium: { flowers: 0.7, grass: 100000, sprites: 260000, leaves: 160000, butterflies: 18, foxes: 4, hamsters: 6, shadows: 2048, dof: false },
+  high: { flowers: 1, grass: 140000, sprites: 380000, leaves: 240000, butterflies: 24, foxes: 5, hamsters: 8, shadows: 2048, dof: true },
 }
 
 function Clock() {
@@ -86,7 +89,7 @@ export default function World({ quality = 'high' }) {
       {/* hand-built 3D species are now a supporting cast; the photo library leads */}
       {!REEL && <Flowers density={q.flowers * 0.5} />}
       <PhotoFlowers quality={quality} />
-      {!REEL && <Rabbits />}
+      {!REEL && <><Rabbits /><Foxes count={q.foxes} /><Hamsters count={q.hamsters} /><Bears /></>}
       {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
       <Pollen />
       <DriftingPetals />

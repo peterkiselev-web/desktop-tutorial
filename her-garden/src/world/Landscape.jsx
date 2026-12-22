@@ -1,9 +1,10 @@
 import { useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { tod, MOON, NIGHT_TINT } from '../night/tod'
+import { tod, MOON, NIGHT_TINT, REEL } from '../night/tod'
 import { heightAt, groundColor, rng, fbm, noise2, NEAR, PATH, distToPathFast, driftAt, DRIFT_PALETTE, DETAIL_BAND } from './terrain'
 import { windUniforms, windGLSL } from '../shaders/wind'
+import { nearPicnic } from '../memory/layout'
 
 // golden hour: a low sun ahead and to the left of the walk, so flowers are backlit like the reference photos
 export const SUN = new THREE.Vector3(-0.5, 0.2, -0.84).normalize()
@@ -100,6 +101,7 @@ export function Grass({ count = 140000 }) {
     for (let tries = 0; n < count && tries < count * 4; tries++) {
       const pp = PATH.getPointAt(R())
       const x = pp.x + (R() - 0.5) * 2 * (DETAIL_BAND + 3), z = pp.z + (R() - 0.5) * 3
+      if (!REEL && nearPicnic(x, z)) continue   // the bears' picnic blankets
       off.set([x, heightAt(x, z) - 0.02, z, R() * Math.PI], n * 4)
       shp.set([0.14 + R() * 0.26, 0.03 + R() * 0.022, R()], n * 3)
       n++
