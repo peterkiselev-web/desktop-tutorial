@@ -36,6 +36,11 @@ export const GARDEN = own?.GARDEN ?? {
   // your song, e.g. 'music/our-song.mp3' (file in public/music/). Without one, or if it can't play,
   // the garden's own piano piece plays (public/music/garden-theme.mp3).
   music: '',
+  // optional: a second song the walk crossfades into partway, e.g. 'music/second-song.mp3', from the
+  // title of the chapter named in musicFrom (or, with a number, from that memory). Left empty,
+  // musicFrom picks the chapter nearest the middle of the walk.
+  music2: '',
+  musicFrom: '',
   // the day you met ('YYYY-MM-DD'). With it, the opening counts the weeks in a lifetime and which
   // week of yours this is, and the ending shows how many you've filled.
   met: '',

@@ -66,6 +66,10 @@ a private copy that git ignores:
    - `music: 'memories/ours/song.mp3'` in `GARDEN` plays your song from Begin onward, looping (put the
      MP3 there; that folder is private). Without it, or if it can't play, the garden's own piano piece
      plays: `public/music/garden-theme.mp3`, an original made by `tools/compose.py`.
+   - `music2: 'memories/ours/song2.mp3'` adds a second song: partway through, the first one fades away,
+     a breath of quiet, and the second rises from its start. `musicFrom: 'Chapter title'` says where
+     (as that chapter's title comes up; a number means that memory); left empty, it's the chapter
+     nearest the middle of the walk. Walking back past it brings the first song back.
    - `met: '2025-06-14'` (the day you met) turns on the weeks: the opening says how many days and weeks are in a
      lifetime of `lifetimeYears` (80) and which week of yours this is, worked out on the day she opens
      it; the ending says how many you have filled. Add both birthdays as `born: ['YYYY-MM-DD', ...]`

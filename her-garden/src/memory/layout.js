@@ -2,7 +2,7 @@
 // evenly along it, oldest first, alternating left and right, so walking forward walks through time.
 import * as THREE from 'three'
 import { PATH, heightAt, rng } from '../world/terrain'
-import { MEMORIES } from '../memories'
+import { MEMORIES, GARDEN } from '../memories'
 import { COUNTDOWN } from './countdown'
 
 export const N = MEMORIES.length
@@ -107,6 +107,19 @@ export const CHAPTERS = SPOTS.filter((s) => MEMORIES[s.i].chapter).map((s, k) =>
   const to = s.p - WINDOW * 1.2
   return { n: k, i: s.i, title: MEMORIES[s.i].chapter, from, to, peak: (from + to) / 2 }
 })
+/** where the second song (GARDEN.music2) takes over: as the title of the chapter named in
+ *  GARDEN.musicFrom comes up (a number means that memory instead), or by default the chapter nearest
+ *  the middle of the walk. Walking back past it brings the first song back. null with one song. */
+export const SONG_SWITCH = (() => {
+  if (!GARDEN.music2 || !SPOTS.length) return null
+  const f = GARDEN.musicFrom
+  if (typeof f === 'number' && SPOTS[f - 1]) return SPOTS[f - 1].p - WINDOW * 2
+  const mid = (P_FIRST + P_LAST) / 2, later = CHAPTERS.filter((c) => c.from > 0)
+  const c = (f && CHAPTERS.find((c) => c.title.toLowerCase() === String(f).toLowerCase())) ||
+    later.reduce((a, b) => (!a || Math.abs(b.peak - mid) < Math.abs(a.peak - mid) ? b : a), null)
+  return c ? c.from + (c.to - c.from) * 0.3 : mid
+})()
+
 /** how visible a chapter title is at path position p (0..1), and which one */
 export function chapterAt(p) {
   for (const c of CHAPTERS) {

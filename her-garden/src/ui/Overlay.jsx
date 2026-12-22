@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useValley, live } from '../store'
-import { setMusic } from '../audio/music'
+import { setMusic, setSong } from '../audio/music'
 import { GARDEN, MEMORIES } from '../memories'
-import { SPOTS, SPACING, P_FINALE, COMING, chapterAt, comingAt } from '../memory/layout'
+import { SPOTS, SPACING, P_FINALE, COMING, SONG_SWITCH, chapterAt, comingAt } from '../memory/layout'
 import { SkyLyrics } from './Lyrics'
 import { goToMemory, nextMemory, prevMemory, restart, openPhoto } from '../memory/nav'
 import { photoURL } from '../memory/photos'
@@ -19,6 +19,24 @@ const Icon = {
 }
 
 const ORDINAL = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+
+/** with a second song: which one the walk is in (a little give either side, so a pause right on the
+ *  spot doesn't flip back and forth) */
+function useSongByWalk() {
+  useEffect(() => {
+    if (SONG_SWITCH === null) return
+    let raf = 0, k = 0
+    const tick = () => {
+      const p = live.progress
+      if (k === 0 && p > SONG_SWITCH) k = 1
+      else if (k === 1 && p < SONG_SWITCH - 0.006) k = 0
+      setSong(k)
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+}
 
 /** a chapter's title, fading in and out as she walks through the gap before its first memory */
 function ChapterCard() {
@@ -87,6 +105,7 @@ export default function Overlay() {
   const closeRef = useRef()
 
   useEffect(() => { document.title = `${GARDEN.title} · for ${GARDEN.forName}` }, [])
+  useSongByWalk()
   useEffect(() => { if (lb) closeRef.current?.focus() }, [lightbox])
 
   return (
