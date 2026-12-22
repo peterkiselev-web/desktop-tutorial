@@ -52,6 +52,13 @@ function fadeTo(v, seconds, done) {
   if (done) fadeTimer = setTimeout(done, seconds * 1000 + 50)
 }
 
+/** where your own song (GARDEN.music) is, in seconds, while it is playing; null otherwise
+ *  (sound off, not started, or the garden's piano piece playing instead). The sky lyrics follow it. */
+export function songTime() {
+  if (!el || !on || el.paused || !GARDEN.music || !el.currentSrc.endsWith(GARDEN.music.replace(/^\.?\//, ''))) return null
+  return el.currentTime
+}
+
 /** turn the music (and the garden sounds under it) on or off, fading either way */
 export function setMusic(v) {
   if (v && !el) setup()

@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { PATH, heightAt, rng } from '../world/terrain'
 import { MEMORIES } from '../memories'
+import { COUNTDOWN } from './countdown'
 
 export const N = MEMORIES.length
 export const P_FIRST = 0.075          // first memory, shortly after the intro flight lands
@@ -54,11 +55,35 @@ export const SPOTS = MEMORIES.map((m, i) => {
 })
 _spots = SPOTS
 
-/** empty flowers past the last memory, on both sides of the path: the memories still to come */
+/** "Coming up": past the last memory, a row of empty flowers, one for each day still to go until
+ *  the day you're counting toward (GARDEN.countdown). Each carries its day number; the last one,
+ *  the day itself, stands a little taller in gold. `stop` is where the walk pauses to show them. */
+export const COMING = (() => {
+  if (!COUNTDOWN || N < 1) return null
+  const n = Math.max(1, Math.min(COUNTDOWN.left, 60))
+  const first = COUNTDOWN.target - n + 1
+  const from = SPOTS[N - 1].p + SPACING * 2.6, to = P_FINALE - 0.014, R3 = rng(100)
+  const flowers = []
+  for (let k = 0; k < n; k++) {
+    const last = k === n - 1
+    const p = n > 1 ? from + ((to - from) * k) / (n - 1) : (from + to) / 2
+    const side = k % 2 === 0 ? 1 : -1
+    const pf = Math.min(p + AHEAD * 0.6, 0.99)
+    const a = PATH.getPointAt(pf), t = PATH.getTangentAt(pf)
+    const lat = last ? 0.62 : 0.78 + R3() * 0.12
+    const x = a.x - t.z * side * lat, z = a.z + t.x * side * lat
+    const ground = heightAt(x, z), H = last ? 1.42 : 0.92 + R3() * 0.1   // the day itself stands taller, at the end of the row
+    const lx = t.z * side * 0.08, lz = -t.x * side * 0.08
+    flowers.push({ i: 500 + k, p: pf, x, z, ground, H, lean: [lx, lz], top: new THREE.Vector3(x + lx, ground + H, z + lz), seed: R3() * 10, day: first + k, last })
+  }
+  return { flowers, from, to, stop: from - SPACING * 0.4, ...COUNTDOWN }
+})()
+
+/** empty flowers past the last memory (and the "Coming up" row), on both sides of the path: the memories still to come */
 export const FUTURE = (() => {
   const out = [], R2 = rng(777)
   if (N < 1) return out
-  let p = SPOTS[N - 1].p + SPACING * 1.8, k = 0
+  let p = (COMING ? COMING.to + SPACING * 0.8 : SPOTS[N - 1].p) + SPACING * 1.8, k = 0
   while (p < 0.975) {
     for (const side of [1, -1]) {
       if (R2() < 0.25) continue
@@ -91,6 +116,14 @@ export function chapterAt(p) {
     return { c, o: THREE.MathUtils.smoothstep(k, 0, 1) }
   }
   return null
+}
+
+/** how visible the "Coming up" card is at path position p: from just past the last memory to halfway down the row */
+export function comingAt(p) {
+  if (!COMING) return 0
+  const a = SPOTS[N - 1].p + WINDOW * 1.1, b = COMING.from + (COMING.to - COMING.from) * 0.4
+  if (p <= a || p >= b) return 0
+  return THREE.MathUtils.smoothstep(Math.min((p - a) / ((b - a) * 0.25), (b - p) / ((b - a) * 0.3), 1), 0, 1)
 }
 
 /** index of the memory whose stretch contains p, or -1 */

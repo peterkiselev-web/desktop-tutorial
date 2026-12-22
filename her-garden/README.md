@@ -67,6 +67,17 @@ a private copy that git ignores:
      it; the ending says how many you have filled. Add both birthdays as `born: ['YYYY-MM-DD', ...]`
      and the ending also counts the weeks left until the older of you turns 80.
    - `letter: ['First paragraph', 'Second']` shows your letter at the end, under the fireflies.
+   - `dayMarks: 10` (with `met`) counts the walk in days: a memory dated `'2025-07-02'` shows its day
+     of yours, and the memory nearest every 10th day shows "Day 10", "Day 20"... Undated memories get
+     their day from the dated ones around them, so the numbers always go up and never contradict a date.
+     The opening then says "Today is day N of ours".
+   - `countdown: 100` (with `met`) plants a row past the last memory: one empty flower for each day still
+     to go until day 100, each showing its number, under "Coming up: our 100-day anniversary". After
+     day 100 it counts to 200, and so on.
+   - `lyrics` shows your song's words in the sky in time with it, one line each as `'[1:02.35] words'`
+     (add `' | translation'` for a second, smaller line). To time them, open the page with
+     **`?lyrics=tap`**: paste the words, press start, tap as each line begins, then copy the result
+     into `lyrics`. Keep the words in `memories.private.js`, not in the public repository.
 
 The photos in `public/memories/` are placeholders labelled "your photo here", used only when there
 is no `memories.private.js`.

@@ -5,7 +5,7 @@ import { useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { MEMORIES } from '../memories'
-import { SPOTS, FUTURE } from './layout'
+import { SPOTS, FUTURE, COMING } from './layout'
 import { loadPhotoTexture } from './photos'
 import { FOG } from '../world/Landscape'
 import { tod } from '../night/tod'
@@ -22,6 +22,36 @@ const PALETTES = {
 }
 const CYCLE = ['pink', 'peach', 'lavender', 'coral', 'cream', 'rose', 'gold']
 const SIZE = 0.3 // half-width of the bloom (m)
+
+/** the centre of a "Coming up" flower: still empty, just the day it is waiting for */
+async function dayTexture(day, last) {
+  await Promise.all(['500 italic 150px "Cormorant Garamond"', '600 30px Manrope'].map((f) => document.fonts.load(f).catch(() => {})))
+  const S = 256, cv = document.createElement('canvas')
+  cv.width = cv.height = S
+  const cx = cv.getContext('2d')
+  const g = cx.createRadialGradient(S / 2, S * 0.45, 8, S / 2, S / 2, S * 0.62)
+  g.addColorStop(0, last ? '#fff3cf' : '#fff8ef'); g.addColorStop(1, last ? '#f1cf8c' : '#f1dcc8')
+  cx.fillStyle = g; cx.fillRect(0, 0, S, S)
+  cx.textAlign = 'center'; cx.textBaseline = 'alphabetic'
+  cx.fillStyle = last ? '#8a5316' : '#9a6a55'
+  cx.font = '600 25px Manrope'
+  cx.letterSpacing = '6px'
+  cx.fillText('DAY', S / 2 + 3, S * 0.33)
+  cx.letterSpacing = '0px'
+  cx.fillStyle = last ? '#9b4a12' : '#b0485f'
+  let fs = day >= 100 ? 132 : 150
+  cx.font = `500 italic ${fs}px "Cormorant Garamond"`
+  while (cx.measureText(String(day)).width > S * 0.78 && fs > 60) { fs -= 8; cx.font = `500 italic ${fs}px "Cormorant Garamond"` }
+  cx.fillText(String(day), S / 2, S * (last ? 0.72 : 0.78))
+  if (last) {   // a small heart under the number
+    cx.save(); cx.translate(S / 2, S * 0.83); cx.scale(0.75, 0.75); cx.fillStyle = '#c2506a'
+    cx.beginPath(); cx.moveTo(0, 10); cx.bezierCurveTo(-22, -6, -10, -20, 0, -9); cx.bezierCurveTo(10, -20, 22, -6, 0, 10); cx.fill(); cx.restore()
+  }
+  const tex = new THREE.CanvasTexture(cv)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
 
 const billboardVert = /* glsl */ `
   uniform float uSize, uFogNear, uFogFar, uLift;
@@ -154,9 +184,29 @@ export default function MemoryFlowers() {
       stemMat: new THREE.MeshStandardMaterial({ color: '#4f7f29', roughness: 0.75 }),
       leafMat: new THREE.MeshStandardMaterial({ color: '#4d8a2a', roughness: 0.8, side: THREE.DoubleSide }),
     }
-    // the memories, then empty flowers past the last one: the memories still to come
-    return [...SPOTS.map((s) => buildFlower(s, MEMORIES[s.i], shared)), ...FUTURE.map((s) => buildFlower(s, {}, shared))]
+    // the memories, then the "Coming up" row (one flower per day still to go), then empty flowers: the memories still to come
+    const coming = (COMING?.flowers ?? []).map((s, k) => {
+      const f = buildFlower(s, { color: s.last ? 'gold' : CYCLE[(k + 2) % CYCLE.length] }, shared)
+      if (s.last) { f.bloomU.uSize.value = SIZE * 1.6; f.haloU.uSize.value = SIZE * 4.2; f.glow = 2 }
+      f.day = s.day; f.last = s.last
+      return f
+    })
+    return [...SPOTS.map((s) => buildFlower(s, MEMORIES[s.i], shared)), ...coming, ...FUTURE.map((s) => buildFlower(s, {}, shared))]
   }, [])
+
+  // the "Coming up" flowers show the day they are waiting for in their empty centre
+  useEffect(() => {
+    let dead = false
+    flowers.forEach((f) => {
+      if (!f.day) return
+      dayTexture(f.day, f.last).then((tex) => {
+        if (dead) return tex.dispose()
+        f.bloomU.uMap.value = tex
+        f.bloomU.uHasPhoto.value = 1
+      })
+    })
+    return () => { dead = true }
+  }, [flowers])
 
   // photos load in the background; a missing or misspelt photo leaves a soft blank centre instead of breaking the page
   useEffect(() => {
@@ -184,7 +234,7 @@ export default function MemoryFlowers() {
       f.open = THREE.MathUtils.damp(f.open, target, 2.2, dt)
       f.bloomU.uOpen.value = f.open
       f.bloomU.uActive.value = THREE.MathUtils.damp(f.bloomU.uActive.value, active, 3, dt)
-      f.haloU.uStrength.value = (0.1 + 0.16 * f.open + 0.08 * f.bloomU.uActive.value) * (1 + tod.uNight.value * 2.2)
+      f.haloU.uStrength.value = (0.1 + 0.16 * f.open + 0.08 * f.bloomU.uActive.value) * (1 + tod.uNight.value * 2.2) * (f.glow ?? 1)
       f.group.rotation.x = Math.sin(t * 1.1 + f.seed) * 0.022
       f.group.rotation.z = Math.sin(t * 0.83 + f.seed * 2.1) * 0.028
     })

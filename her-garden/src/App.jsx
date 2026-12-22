@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import World from './World'
 import Overlay from './ui/Overlay'
+import { LyricsTap } from './ui/Lyrics'
 import { REEL, CODE, SCENE_H } from './night/tod'
 import { CodeEditor } from './night/CodeEditor'
 import { ReelOverlay } from './night/Reel'
@@ -10,8 +11,11 @@ import { ReelOverlay } from './night/Reel'
 // ?q=low | medium | high. Default: high on computers, medium on phones and tablets.
 const coarse = window.matchMedia?.('(pointer: coarse)').matches
 const quality = new URLSearchParams(window.location.search).get('q') || (coarse ? 'medium' : 'high')
+// ?lyrics=tap : a small page for timing the song's words (no garden behind it)
+const TAP = new URLSearchParams(window.location.search).get('lyrics') === 'tap'
 
 export default function App() {
+  if (TAP) return <LyricsTap />
   return (
     <>
       <div style={CODE ? { position: 'fixed', left: 0, top: 0, width: '100%', height: SCENE_H } : { position: 'fixed', inset: 0 }}>

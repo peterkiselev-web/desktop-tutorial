@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useValley, live } from '../store'
 import { setMusic } from '../audio/music'
 import { GARDEN, MEMORIES } from '../memories'
-import { SPOTS, SPACING, P_FINALE, chapterAt } from '../memory/layout'
+import { SPOTS, SPACING, P_FINALE, COMING, chapterAt, comingAt } from '../memory/layout'
+import { SkyLyrics } from './Lyrics'
 import { goToMemory, nextMemory, prevMemory, restart, openPhoto } from '../memory/nav'
 import { photoURL } from '../memory/photos'
 import { lifetime, fmt } from '../memory/lifetime'
@@ -46,6 +47,34 @@ function ChapterCard() {
   )
 }
 
+/** past the last memory: the day you're counting toward, over the row of flowers still to fill */
+function ComingCard() {
+  const ref = useRef()
+  useEffect(() => {
+    if (!COMING) return
+    let raf = 0
+    const tick = () => {
+      const st = useValley.getState()
+      if (ref.current) ref.current.style.opacity = st.started && st.lightbox === null && !st.focus ? comingAt(live.progress) : 0
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+  if (!COMING) return null
+  const n = COMING.left
+  return (
+    <div ref={ref} className="chapter coming" aria-live="polite">
+      <span className="kicker">{n ? 'Coming up' : 'Today'}</span>
+      <h2>Our {COMING.target}-day anniversary</h2>
+      <p>{COMING.date} · {n ? `${n === 1 ? 'one more flower' : `${n} more flowers`} to fill` : 'every flower filled'}</p>
+      <span className="flourish" aria-hidden="true" />
+    </div>
+  )
+}
+
+const dayOf = (m) => (m?.day ? `Day ${m.day}` : '')
+
 export default function Overlay() {
   const { began, started, scrolled, focus, sound, memory, lightbox, finale, epilogue, set } = useValley()
   const [L] = useState(() => lifetime())
@@ -80,7 +109,7 @@ export default function Overlay() {
           <div className="life">
             <p>An average lifetime is about <b>{fmt(L.days)}</b> days.</p>
             <p>That's <b>{fmt(L.weeks)}</b> weeks.</p>
-            <p className="ours">This is week {L.week} of ours.</p>
+            <p className="ours">{GARDEN.dayMarks ? `Today is day ${fmt(L.day)} of ours.` : `This is week ${L.week} of ours.`}</p>
           </div>
         ) : (
           <><h1>{GARDEN.title}</h1><p>{GARDEN.subtitle}</p></>
@@ -94,7 +123,9 @@ export default function Overlay() {
         <p>{GARDEN.subtitle}</p>
       </div>
 
+      <SkyLyrics />
       <ChapterCard />
+      <ComingCard />
 
       {/* the epilogue: the view rises over the whole field, full of empty flowers still to fill */}
       <div className={`epilogue ${epilogue ? 'on' : ''}`} aria-hidden={!epilogue}>
@@ -124,8 +155,8 @@ export default function Overlay() {
         {SPOTS.map((s) => (
           <button key={s.i} className={`stop ${memory === s.i ? 'here' : ''} ${scrolled > s.p - 0.005 ? 'past' : ''}`}
             style={{ top: `${(s.p / P_FINALE) * 100}%` }} onClick={() => goToMemory(s.i)}
-            aria-label={[MEMORIES[s.i].date, MEMORIES[s.i].title].filter(Boolean).join(': ')}>
-            <span className="label">{MEMORIES[s.i].date || MEMORIES[s.i].title}</span>
+            aria-label={[dayOf(MEMORIES[s.i]), MEMORIES[s.i].date, MEMORIES[s.i].title].filter(Boolean).join(': ')}>
+            <span className="label">{dayOf(MEMORIES[s.i]) || MEMORIES[s.i].date || MEMORIES[s.i].title}</span>
           </button>
         ))}
         <button className={`stop end ${finale ? 'here' : ''}`} style={{ top: '100%' }} onClick={() => nextMemory()} aria-label="The end of the path">♥</button>
@@ -135,6 +166,7 @@ export default function Overlay() {
         <article className={`card ${m && !finale ? 'on' : ''}`} aria-live="polite">
           {m && (
             <>
+              {m.day && <span className="day">{dayOf(m)}</span>}
               <span className="kicker">{m.date}<span>{memory + 1} / {MEMORIES.length}</span></span>
               <h2>{m.title}</h2>
               {m.text && <p>{m.text}</p>}
@@ -169,6 +201,7 @@ export default function Overlay() {
           <figure>
             <img src={photoURL(lb.photo)} alt={lb.title} />
             <figcaption>
+              {lb.day && <span className="day">{dayOf(lb)}</span>}
               <span className="kicker">{lb.date}<span>{lightbox + 1} / {MEMORIES.length}</span></span>
               <h2>{lb.title}</h2>
               {lb.text && <p>{lb.text}</p>}

@@ -85,6 +85,23 @@ canvas { display: block; touch-action: none; }
 .chapter h2 { margin: 10px 0 6px; font: 400 clamp(48px, 7.5vw, 88px)/1.15 var(--script); color: #fff; }
 .chapter .flourish { width: 120px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 230, 207, 0.9), transparent); }
 
+/* "Coming up": the day you're counting toward, over its row of flowers */
+.chapter.coming { top: clamp(84px, 11%, 120px); }
+.chapter.coming h2 { font-size: clamp(40px, 6.4vw, 76px); }
+.chapter.coming p { margin: 0 0 10px; font: 500 italic clamp(18px, 2.3vw, 24px)/1.3 var(--serif); color: #ffe6cf; }
+
+/* ---------- the song's words, in the sky ---------- */
+.lyrics { position: absolute; left: 0; right: 0; top: clamp(78px, 13vh, 132px); height: 0; transition: opacity 0.8s ease; }
+.lyric { position: absolute; left: 0; right: 0; top: 0; padding: 0 clamp(28px, 8vw, 120px); text-align: center; animation: lyric-in 1.6s ease both; }
+.lyric.out { animation: lyric-out 1.8s ease both; }
+.lyric::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 40%; width: min(760px, 120vw); height: 190px; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(45, 20, 30, 0.34), rgba(45, 20, 30, 0.12) 60%, transparent); }
+.lyric p { margin: 0 auto; max-width: 30ch; font: 500 italic clamp(21px, 2.7vw, 32px)/1.28 var(--serif); color: #fff9f2; letter-spacing: 0.01em;
+  text-shadow: 0 0 22px rgba(255, 214, 170, 0.6), 0 0 6px rgba(255, 230, 205, 0.35), 0 1px 3px rgba(25, 10, 30, 0.55); }
+.lyric small { display: block; margin: 6px auto 0; max-width: 46ch; font: 400 clamp(13px, 1.5vw, 16px)/1.4 var(--sans); color: rgba(255, 244, 232, 0.86); letter-spacing: 0.02em; }
+@keyframes lyric-in { from { opacity: 0; transform: translateY(8px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes lyric-out { from { opacity: 1; transform: none; filter: blur(0); } to { opacity: 0; transform: translateY(-10px); filter: blur(5px); } }
+
 /* ---------- the timeline of memories (right edge) ---------- */
 .timeline { --rail: min(52vh, 420px); position: absolute; right: clamp(14px, 2vw, 26px); top: 50%; height: var(--rail); width: 22px; transform: translateY(-50%); opacity: 0; transition: opacity 1s ease; }
 .timeline.on { opacity: 1; }
@@ -162,4 +179,27 @@ canvas { display: block; touch-action: none; }
   .lightbox .side { top: auto; bottom: 18px; margin: 0; }
   .lightbox figure { margin-bottom: 56px; }
 }
-@media (prefers-reduced-motion: reduce) { .dot, .gate .begin { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dot, .gate .begin { animation: none; } .lyric, .lyric.out { animation-duration: 0.01s; } }
+
+/* a memory's day of ours, over its date */
+.card .day, .lightbox .day { font: 400 clamp(30px, 3.6vw, 38px)/1 var(--script); color: #ffd9a0; margin: 0 0 6px; text-shadow: 0 0 18px rgba(255, 190, 120, 0.45), var(--shadow); }
+
+/* ---------- ?lyrics=tap : timing the song's words ---------- */
+.tapper { position: fixed; inset: 0; overflow-y: auto; padding: 28px clamp(18px, 5vw, 60px) 60px; background: radial-gradient(120% 90% at 50% 0%, #3a2140, #120a1c 70%);
+  color: #fff; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.tapper h1 { margin: 6px 0 0; font: 400 clamp(42px, 8vw, 64px)/1.1 var(--script); }
+.tapper p { margin: 0; max-width: 52ch; color: var(--soft); }
+.tapper .warn { color: #ffb4a8; }
+.tapper textarea { width: min(640px, 100%); padding: 14px; border-radius: 14px; border: 1px solid var(--glass-line); background: rgba(255, 255, 255, 0.08); color: #fff; font: 15px/1.5 var(--sans); resize: vertical; }
+.tapper .pill.big { min-height: 52px; padding: 0 30px; font-size: 15px; }
+.tapper .pill:disabled { opacity: 0.45; cursor: default; }
+.tapper .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.tapper .clock { font: 600 13px/1 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; }
+.tapper .last { min-height: 1.4em; font: 500 italic 18px/1.3 var(--serif); opacity: 0.6; }
+.tapper .tap { width: min(640px, 100%); min-height: 44vh; border-radius: 26px; border: 1px solid rgba(255, 220, 190, 0.6); background: rgba(255, 220, 190, 0.12); color: #fff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; touch-action: manipulation; }
+.tapper .tap:active { background: rgba(255, 220, 190, 0.3); }
+.tapper .tap small { font: 600 12px/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--soft); }
+.tapper .tap span { font: 500 italic clamp(24px, 4.4vw, 36px)/1.25 var(--serif); }
+.tapper .tap-preview { position: relative; width: min(640px, 100%); height: 150px; border-radius: 18px; background: linear-gradient(#24304f, #4a3550); overflow: hidden; }
+.tapper .tap-preview .lyrics { top: 34px; }
